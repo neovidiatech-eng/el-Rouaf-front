@@ -76,7 +76,7 @@ export default function AddSessionModal({
   const role = localStorage.getItem('role');
   const isModerator = role === 'moderator' || role === 'supervisor';
 
-  const { data: allStudents } = useStudents({ limit: 1000 }, { enabled: !isModerator });
+  const { data: allStudents } = useStudents({ limit: 100 }, { enabled: !isModerator });
   const { data: modStudents } = useStudentsModerators({ enabled: isModerator });
   const students: any = isModerator ? modStudents : allStudents;
 

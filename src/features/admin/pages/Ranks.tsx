@@ -54,7 +54,7 @@ export default function Ranks() {
   const assignRankMutation = useAssignRank();
 
   // Fetch students for assignment modal
-  const { data: studentsResponse, isLoading: isStudentsLoading } = useStudents({ limit: 1000 });
+  const { data: studentsResponse, isLoading: isStudentsLoading } = useStudents({ limit: 100 });
   const students = studentsResponse?.data?.studentsData || (studentsResponse?.data as any)?.students || [];
 
   const ranks: RankItem[] = ranksResponse?.data?.ranks || [];

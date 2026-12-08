@@ -30,7 +30,7 @@ export default function AddModeratorModal({ isOpen, onClose, onSubmit }: AddMode
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: studentsResponse } = useStudents({ limit: 1000 });
+  const { data: studentsResponse } = useStudents({ limit: 100 });
   const students = studentsResponse?.data?.studentsData || [];
 
   const {

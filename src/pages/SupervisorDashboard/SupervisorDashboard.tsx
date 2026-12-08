@@ -37,6 +37,7 @@ const TeacherSubscriptionsPage = lazyWithRetry(() => import("../../features/admi
 const AllSubscriptionsPage = lazyWithRetry(() => import("../../features/admin/pages/AllSubscriptions"));
 const PlansPage = lazyWithRetry(() => import("../../features/admin/pages/Plans"));
 const ViolationsPage = lazyWithRetry(() => import("../../features/supervisor/pages/violations"));
+const SupportTicketsPage = lazyWithRetry(() => import("../../features/admin/pages/SupportTickets"));
 const NotificationsPage = lazyWithRetry(() => import("../../features/admin/pages/Notifications"));
 const CurrenciesPage = lazyWithRetry(() => import("../../features/admin/pages/Currencies"));
 const ExpensesPage = lazyWithRetry(() => import("../../features/admin/pages/Expenses"));
@@ -107,6 +108,8 @@ export default function SupervisorDashboard() {
               <Route path="all-subscriptions" element={<AllSubscriptionsPage />} />
               <Route path="plans" element={<PlansPage />} />
               <Route path="violations" element={<ViolationsPage />} />
+              {/* Moderators only see the tickets an admin assigned to them. */}
+              <Route path="support-tickets" element={<SupportTicketsPage scope="assigned" />} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="currencies" element={<CurrenciesPage />} />
               <Route path="expenses" element={<ExpensesPage />} />

@@ -26,6 +26,7 @@ import {
   MessageSquare,
   FolderOpen,
   ShoppingCart,
+  LifeBuoy,
 } from 'lucide-react';
 import TransactionRequests from "../../features/admin/pages/TransactionRequests";
 
@@ -72,6 +73,7 @@ const FeedbackPage = lazyWithRetry(() => import("../../features/admin/pages/Feed
 const SubjectsPage = lazyWithRetry(() => import("../../features/admin/pages/Subjects"));
 const CategoriesPage = lazyWithRetry(() => import("../../features/admin/pages/Categories"));
 const CourseOrdersPage = lazyWithRetry(() => import("../../features/admin/pages/CourseOrders"));
+const SupportTicketsPage = lazyWithRetry(() => import("../../features/admin/pages/SupportTickets"));
 const LMSCoursesPage = lazyWithRetry(() => import("../../features/admin/pages/LMSCourses/LMSCourses"));
 const SettingsPage = lazyWithRetry(() => import("../../features/admin/pages/Settings"));
 const RolesPage = lazyWithRetry(() => import("../../features/admin/pages/Roles"));
@@ -336,6 +338,13 @@ export const adminDashboardRoutes: RouteConfig[] = [
     icon: FileQuestion,
     path: "requests",
     element: <TeacherRequestsPage />,
+  },
+  {
+    id: "support-tickets",
+    label: "sidebar_support_tickets",
+    icon: LifeBuoy,
+    path: "support-tickets",
+    element: <SupportTicketsPage />,
   },
   {
     id: "violations",

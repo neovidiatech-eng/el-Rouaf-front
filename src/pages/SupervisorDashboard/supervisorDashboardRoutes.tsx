@@ -20,7 +20,8 @@ import {
   ShieldAlert,
   DollarSign,
   Coins,
-  Repeat
+  Repeat,
+  LifeBuoy
 } from 'lucide-react';
 
 export interface RouteConfig {
@@ -192,6 +193,12 @@ export const supervisorDashboardRoutes: RouteConfig[] = [
     label: "sidebar_notifications",
     icon: AlertCircle,
     path: "notifications",
+  },
+  {
+    id: "support-tickets",
+    label: "sidebar_support_tickets",
+    icon: LifeBuoy,
+    path: "support-tickets",
   },
   {
     id: "violations",

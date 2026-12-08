@@ -47,6 +47,7 @@ const routeResources: Record<string, string[]> = {
   transactions: ["transactions", "finances"],
   "transaction-requests": ["withdrawals", "finances"],
   requests: ["requests"],
+  "support-tickets": ["tickets", "support", "support_tickets"],
   violations: ["violations"],
   notifications: ["notifications", "dashboard"],
   profile: ["profile", "dashboard"],
@@ -65,6 +66,20 @@ export const isAdminDashboardRole = (role?: string | null) => {
 
 export const isFullAccessRole = (role?: string | null) => {
   return !!role && adminRoles.includes(role);
+};
+
+/** Id of the signed-in user, read from the JWT payload (`{ id, iat, exp }`). */
+export const getCurrentUserId = (): string | null => {
+  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+  const payload = token?.split(".")[1];
+  if (!payload) return null;
+  try {
+    const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    const id = JSON.parse(json)?.id;
+    return typeof id === "string" ? id : null;
+  } catch {
+    return null;
+  }
 };
 
 export const getStoredPermissions = (): AuthPermission[] => {

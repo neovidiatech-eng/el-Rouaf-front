@@ -52,12 +52,12 @@ export default function LMSCoursesPage() {
   const deleteCourseMutation = useDeleteCourse();
   const { confirm, ConfirmDialog } = useConfirm();
   
-  const courses = coursesResponse?.data?.items || [];
+  const courses = coursesResponse?.data?.courses || [];
   const subjects = subjectsResponse?.subjects || [];
-const filters = courses.map((s) => ({
-  id: s.subject.id,
-  name_en: s.subject.name_en,
-  name_ar: s.subject.name_ar,
+const filters = courses.map((course) => ({
+  id: course.categoryId,
+  name_en: course.category.translations.find((translation) => translation.locale === 'en')?.name || '',
+  name_ar: course.category.translations.find((translation) => translation.locale === 'ar')?.name || '',
 }));
 
 const uniqueFilters = [
@@ -79,6 +79,15 @@ const uniqueFilters = [
   const [editCourse, setEditCourse] = useState<CourseItem | null>(null);
   const [viewCourse, setViewCourse] = useState<CourseItem | null>(null);
   const { t, language } = useLanguage()
+  const getCourseTranslation = (course: CourseItem, locale: string) =>
+    course.translations.find((translation) => translation.locale === locale) ||
+    course.translations.find((translation) => translation.locale === 'en') ||
+    course.translations[0];
+  const getCourseTitle = (course: CourseItem) => getCourseTranslation(course, language)?.title || '';
+  const getCourseDescription = (course: CourseItem) => getCourseTranslation(course, language)?.description || '';
+  const getCategoryName = (course: CourseItem) =>
+    course.category.translations.find((translation) => translation.locale === language)?.name ||
+    course.category.translations[0]?.name || '';
   const methods = useForm<CourseFormData>({
     resolver: zodResolver(getCourseSchema(t)),
     defaultValues: {
@@ -100,14 +109,14 @@ const uniqueFilters = [
 
 
   const filtered = courses.filter(c => {
-    const matchSearch = c.title.toLowerCase().includes(search.toLowerCase()) || c.description.toLowerCase().includes(search.toLowerCase());
-    const matchCategory = selectedCategory === 'الكل' || c.subject?.id === selectedCategory || c.subject?.name_ar === selectedCategory;
+    const matchSearch = getCourseTitle(c).toLowerCase().includes(search.toLowerCase()) || getCourseDescription(c).toLowerCase().includes(search.toLowerCase());
+    const matchCategory = selectedCategory === 'الكل' || c.categoryId === selectedCategory || getCategoryName(c) === selectedCategory;
     return matchSearch && matchCategory;
   });
 
   const getDisplayThumbnail = (course: CourseItem) => {
-    if (course.image) return `${baseURL}/${course.image}`;
-    if (course.videoUrl) return getYoutubeThumbnail(course.videoUrl);
+    if (course.thumbnail) return course.thumbnail.startsWith('http') ? course.thumbnail : `${baseURL}/${course.thumbnail}`;
+    if (course.previewVideoUrl) return getYoutubeThumbnail(course.previewVideoUrl);
     return null;
   };
 
@@ -137,46 +146,15 @@ const uniqueFilters = [
   };
 
   const openEdit = (course: CourseItem) => {
-    const normalizeCourseAttachments = (att: CourseItem['attatchments']) => {
-      if (!att) return [];
-      if (Array.isArray(att)) return att;
-      if (typeof att === 'string') {
-        const url = att.startsWith('http') ? att : `${baseURL}/${att}`;
-        return [
-          {
-            id: Math.random(),
-            name: att.split('/').pop() || 'ملف مرفق',
-            size: 0,
-            type: '',
-            url,
-          },
-        ];
-      }
-      const url = att.url
-        ? att.url.startsWith('http')
-          ? att.url
-          : `${baseURL}/${att.url}`
-        : '';
-      return [
-        {
-          id: att.id ?? Math.random(),
-          name: att.name || 'ملف مرفق',
-          size: att.size ?? 0,
-          type: att.type ?? '',
-          url,
-        },
-      ];
-    };
-
     reset({
-      title: course.title,
-      description: course.description,
-      category: course.subjectId || '',
-      videoUrl: course.videoUrl,
-      pdfUrl: course.pdfurl,
+      title: getCourseTitle(course),
+      description: getCourseDescription(course),
+      category: course.subjectId,
+      videoUrl: course.previewVideoUrl || '',
+      pdfUrl: '',
       thumbnailFile: null,
-      thumbnailPreview: course.image,
-      attachments: normalizeCourseAttachments(course.attatchments),
+      thumbnailPreview: course.thumbnail || '',
+      attachments: [],
     });
     setEditCourse(course);
     setOpenMenuId(null);
@@ -322,7 +300,7 @@ const uniqueFilters = [
                     onClick={() => setViewCourse(course)}
                   >
                     {thumb ? (
-                      <img src={thumb} alt={course.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <img src={thumb} alt={getCourseTitle(course)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-primary-light">
                         <BookOpen className="w-12 h-12 text-primary opacity-30" />
@@ -330,7 +308,7 @@ const uniqueFilters = [
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
 
-                    {course.videoUrl && (
+                    {course.previewVideoUrl && (
                       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                         <div className="bg-white/20 backdrop-blur-sm rounded-full p-3">
                           <PlayCircle className="w-8 h-8 text-white" />
@@ -366,14 +344,14 @@ const uniqueFilters = [
 
                   <div className="p-4">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="text-xs bg-primary-light text-white px-2 py-1 rounded-full font-medium">{course.subject?.name_ar || ''}</span>
-                      {course.attatchments && (
-                        <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">1 {t('file')}</span>
+                      <span className="text-xs bg-primary-light text-white px-2 py-1 rounded-full font-medium">{getCategoryName(course)}</span>
+                      {course.totalLessonsCount > 0 && (
+                        <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">{course.totalLessonsCount} {t('courses_table_lessons')}</span>
                       )}
                     </div>
-                    <h3 className="font-bold text-gray-900 mb-1 text-right">{course.title}</h3>
-                    {course.description && (
-                      <p className="text-xs text-gray-500 line-clamp-2 text-right mb-3">{course.description}</p>
+                    <h3 className="font-bold text-gray-900 mb-1 text-right">{getCourseTitle(course)}</h3>
+                    {getCourseDescription(course) && (
+                      <p className="text-xs text-gray-500 line-clamp-2 text-right mb-3">{getCourseDescription(course)}</p>
                     )}
                     <div className="pt-3 border-t border-gray-100">
                       <button
@@ -401,7 +379,7 @@ const uniqueFilters = [
                 <tr>
                   <th className="text-right px-4 py-3 text-xs font-semibold text-gray-600">{t('courses_table_course')}</th>
                   <th className="text-right px-4 py-3 text-xs font-semibold text-gray-600">{t('courses_table_subject')}</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-600">{t('courses_table_files')}</th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-600">{t('courses_table_lessons')}</th>
                   {!isStudent && <th className="text-right px-4 py-3 text-xs font-semibold text-gray-600">{t('courses_table_actions')}</th>}
                 </tr>
               </thead>
@@ -413,23 +391,23 @@ const uniqueFilters = [
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           {thumb ? (
-                            <img src={thumb} alt={course.title} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+                            <img src={thumb} alt={getCourseTitle(course)} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
                           ) : (
                             <div className="w-10 h-10 rounded-lg bg-primary-light flex items-center justify-center flex-shrink-0">
                               <BookOpen className="w-5 h-5 text-primary" />
                             </div>
                           )}
                           <div>
-                            <p className="text-sm font-medium text-gray-900">{course.title}</p>
-                            {course.description && <p className="text-xs text-gray-400 line-clamp-1">{course.description}</p>}
+                            <p className="text-sm font-medium text-gray-900">{getCourseTitle(course)}</p>
+                            {getCourseDescription(course) && <p className="text-xs text-gray-400 line-clamp-1">{getCourseDescription(course)}</p>}
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-xs bg-primary-light text-white px-2 py-1 rounded-full">{course.subject?.name_ar || ''}</span>
+                        <span className="text-xs bg-primary-light text-white px-2 py-1 rounded-full">{getCategoryName(course)}</span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-xs text-gray-500">{course.attatchments ? 1 : 0} {t('file')} </span>
+                        <span className="text-xs text-gray-500">{course.totalLessonsCount}</span>
                       </td>
                       {!isStudent && (
                         <td className="px-4 py-3">

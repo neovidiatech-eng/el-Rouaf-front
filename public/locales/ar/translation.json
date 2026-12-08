@@ -255,6 +255,8 @@
   "sidebar_settings": "الإعدادات",
   "sidebar_teacher_requests": "الطلبات",
   "sidebar_profile": "الملف الشخصي",
+  "sidebar_categories":"الفئات",
+  "sidebar_course_orders":"طلبات الكورسات",
   "sidebar_chat": "المحادثات",
   "lms_courses_title": "الكورسات",
   "lms_courses_subtitle": "إدارة جميع الكورسات والمحتوى التعليمي",

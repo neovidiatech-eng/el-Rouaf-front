@@ -1,154 +1,318 @@
-import React from 'react';
-import { Upload } from 'lucide-react';
-import { useFormContext, Controller } from 'react-hook-form';
-import { CourseFormFieldsProps } from '../../../../../types/lmsCourses';
-import CustomSelect from '../../../../../components/ui/CustomSelect';
-import { useLanguage } from '../../../../../contexts/LanguageContext';
+import { useRef, useState } from "react";
+import { Controller, useFormContext } from "react-hook-form";
+import { Film, Upload, X } from "lucide-react";
+import CustomSelect from "../../../../../components/ui/CustomSelect";
+import { CourseFormData } from "../../../../../lib/schemas/CourseSchema";
+import { COURSE_LEVELS, COURSE_STATUSES, ENROLLMENT_TYPES, LOCALES, Locale } from "../../../../../types/course";
+import {
+  ENROLLMENT_LABELS,
+  LEVEL_LABELS,
+  LOCALE_LABELS,
+  STATUS_LABELS,
+  inputClass,
+  mediaUrl,
+  useTx,
+} from "../courseUtils";
 
+interface Props {
+  categories: { value: string; label: string }[];
+  subjects: { value: string; label: string }[];
+}
 
+const LANGUAGE_OPTIONS = [
+  { value: "arabic", ar: "العربية", en: "Arabic" },
+  { value: "english", ar: "الإنجليزية", en: "English" },
+  { value: "french", ar: "الفرنسية", en: "French" },
+];
 
-const CourseFormFields = ({
-  subjectCategories,
-  thumbnailInputRef,
-  attachInputRef,
-}: CourseFormFieldsProps) => {
-  const { t } = useLanguage();
-  const { register, control, setValue, watch, formState: { errors } } = useFormContext();
+const Label = ({ children, required }: { children: React.ReactNode; required?: boolean }) => (
+  <label className="block text-sm font-medium text-gray-700 mb-1 text-start">
+    {children} {required && <span className="text-red-500">*</span>}
+  </label>
+);
 
-  const thumbnailPreview = watch('thumbnailPreview');
+const ErrorText = ({ message }: { message?: string }) =>
+  message ? <p className="text-red-500 text-xs mt-1 text-start">{message}</p> : null;
 
-  const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+export default function CourseFormFields({ categories, subjects }: Props) {
+  const { tx, isAr } = useTx();
+  const {
+    register,
+    control,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useFormContext<CourseFormData>();
+  const [activeLocale, setActiveLocale] = useState<Locale>(isAr ? "ar" : "en");
+  const thumbnailRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+
+  const enrollmentType = watch("enrollmentType");
+  const status = watch("status");
+  const thumbnailPreview = watch("thumbnailPreview");
+  const previewVideoFile = watch("previewVideoFile");
+  const previewVideoUrl = watch("previewVideoUrl");
+  const translations = watch("translations");
+
+  const translationErrors = errors.translations as
+    | Partial<Record<Locale, { title?: { message?: string }; description?: { message?: string } }>>
+    | undefined;
+
+  const options = <T extends string>(values: T[], labels: Record<T, { ar: string; en: string }>) =>
+    values.map((value) => ({ value, label: tx(labels[value].ar, labels[value].en) }));
+
+  const handleThumbnail = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    setValue('thumbnailFile', file);
-    setValue('thumbnailPreview', url);
+    setValue("thumbnailFile", file, { shouldDirty: true });
+    setValue("thumbnailPreview", URL.createObjectURL(file));
   };
 
-  const handleAttachFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    const currentAttachments = watch('attachments') || [];
-
-    const newAttachments = files.map(file => ({
-      id: Math.random(),
-      name: file.name,
-      size: file.size,
-      type: file.type,
-      url: URL.createObjectURL(file),
-      file: file
-    }));
-
-    setValue('attachments', [...currentAttachments, ...newAttachments]);
-    e.target.value = '';
+  const handleVideo = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setValue("previewVideoFile", file, { shouldDirty: true });
   };
 
   return (
-    <div className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1 text-start">
-          {t('courseTitle')} <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          {...register("title")}
-          className={`w-full px-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 text-start ${errors.title ? 'border-red-500 focus:ring-red-200' : 'border-gray-200 focus:ring-blue-500'
-            }`}
-          placeholder={t('enterCourseTitle')}
-        />
-        {errors.title && <p className="text-red-500 text-xs mt-1 text-start">{errors.title.message as string}</p>}
-      </div>
+    <div className="space-y-6">
+      {/* Translations */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-gray-800">{tx("بيانات الكورس", "Course details")}</h3>
+          <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
+            {LOCALES.map((locale) => {
+              const hasError = Boolean(translationErrors?.[locale]);
+              const isFilled = Boolean(translations?.[locale]?.title?.trim());
+              return (
+                <button
+                  key={locale}
+                  type="button"
+                  onClick={() => setActiveLocale(locale)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                    activeLocale === locale ? "bg-white shadow-sm text-gray-800" : "text-gray-500"
+                  } ${hasError ? "ring-1 ring-red-400" : ""}`}
+                >
+                  {tx(LOCALE_LABELS[locale].ar, LOCALE_LABELS[locale].en)}
+                  {isFilled && <span className="ms-1 text-green-600">•</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <p className="text-xs text-gray-400 text-start">
+          {tx(
+            "املأ لغة واحدة على الأقل. اللغات الفاضية مش هتتبعت.",
+            "Fill at least one language. Empty languages are not sent.",
+          )}
+        </p>
 
-      {/* video url */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1 text-start">{t('VideoURL')}</label>
-        <input
-          type="text"
-          {...register("videoUrl")}
-          className={`w-full px-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 text-start ${errors.videoUrl ? 'border-red-500 focus:ring-red-200' : 'border-gray-200 focus:ring-blue-500'}`}
-          placeholder={t('enterVideoURL')}
-        />
-        {errors.videoUrl && <p className="text-red-500 text-xs mt-1 text-start">{errors.videoUrl.message as string}</p>}
-      </div>
+        {LOCALES.map((locale) => (
+          <div key={locale} className={activeLocale === locale ? "space-y-3" : "hidden"} dir={locale === "ar" ? "rtl" : "ltr"}>
+            <div>
+              <Label required>{tx("عنوان الكورس", "Course title")}</Label>
+              <input
+                {...register(`translations.${locale}.title`)}
+                className={inputClass(Boolean(translationErrors?.[locale]?.title))}
+              />
+              <ErrorText message={translationErrors?.[locale]?.title?.message} />
+            </div>
+            <div>
+              <Label required>{tx("الوصف", "Description")}</Label>
+              <textarea
+                rows={3}
+                {...register(`translations.${locale}.description`)}
+                className={`${inputClass(Boolean(translationErrors?.[locale]?.description))} resize-none`}
+              />
+              <ErrorText message={translationErrors?.[locale]?.description?.message} />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <Label>{tx("ماذا سيتعلم الطالب (سطر لكل نقطة)", "What you'll learn (one per line)")}</Label>
+                <textarea rows={3} {...register(`translations.${locale}.whatYouWillLearn`)} className={`${inputClass()} resize-none`} />
+              </div>
+              <div>
+                <Label>{tx("المتطلبات (سطر لكل نقطة)", "Requirements (one per line)")}</Label>
+                <textarea rows={3} {...register(`translations.${locale}.requirements`)} className={`${inputClass()} resize-none`} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </section>
 
-      {/* pdf url */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1 text-start">رابط ملف PDF</label>
-        <input
-          type="text"
-          {...register("pdfUrl")}
-          className={`w-full px-3 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 text-start ${errors.pdfUrl ? 'border-red-500 focus:ring-red-200' : 'border-gray-200 focus:ring-blue-500'}`}
-          placeholder="أدخل رابط ملف PDF (اختياري)"
-        />
-        {errors.pdfUrl && <p className="text-red-500 text-xs mt-1 text-start">{errors.pdfUrl.message as string}</p>}
-      </div>
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1 text-start">{t('courseDescription')}</label>
-        <textarea
-          rows={3}
-          {...register("description")}
-          className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-start resize-none"
-          placeholder={t('enterCourseDescription')}
-        />
-        {errors.description && <p className="text-red-500 text-xs mt-1 text-start">{errors.description.message as string}</p>}
-      </div>
-
-
-      <div className="grid grid-cols-1 gap-3">
+      {/* Classification */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <Controller
-          name="category"
+          name="categoryId"
           control={control}
           render={({ field }) => (
             <CustomSelect
-              label={t('subject')}
-              value={field.value}
+              label={`${tx("التصنيف", "Category")} *`}
+              value={field.value || undefined}
               onChange={field.onChange}
-              options={subjectCategories
-                .filter(c => c.id !== 'الكل' && c.id !== 'all')
-                .map(c => ({ value: c.id, label: c.name }))
-              }
-              className="h-[42px]"
-              placeholder={t('selectSubject')}
-              error={errors.category?.message as string}
+              options={categories}
+              placeholder={tx("اختر التصنيف", "Select category")}
+              error={errors.categoryId?.message}
             />
           )}
         />
+        <Controller
+          name="subjectId"
+          control={control}
+          render={({ field }) => (
+            <CustomSelect
+              label={tx("المادة (اختياري)", "Subject (optional)")}
+              value={field.value || undefined}
+              onChange={(value) => field.onChange(value ?? "")}
+              allowClear
+              options={subjects}
+              placeholder={tx("اختر المادة", "Select subject")}
+            />
+          )}
+        />
+        <Controller
+          name="level"
+          control={control}
+          render={({ field }) => (
+            <CustomSelect label={tx("المستوى", "Level")} value={field.value} onChange={field.onChange} options={options(COURSE_LEVELS, LEVEL_LABELS)} />
+          )}
+        />
+        <Controller
+          name="language"
+          control={control}
+          render={({ field }) => (
+            <CustomSelect
+              label={tx("لغة الكورس", "Course language")}
+              value={field.value}
+              onChange={field.onChange}
+              options={LANGUAGE_OPTIONS.map((item) => ({ value: item.value, label: tx(item.ar, item.en) }))}
+            />
+          )}
+        />
+        <Controller
+          name="status"
+          control={control}
+          render={({ field }) => (
+            <CustomSelect label={tx("الحالة", "Status")} value={field.value} onChange={field.onChange} options={options(COURSE_STATUSES, STATUS_LABELS)} />
+          )}
+        />
+        {status === "SCHEDULED" ? (
+          <div>
+            <Label required>{tx("موعد النشر", "Publish at")}</Label>
+            <input type="datetime-local" {...register("scheduledAt")} className={inputClass(Boolean(errors.scheduledAt))} />
+            <ErrorText message={errors.scheduledAt?.message} />
+          </div>
+        ) : (
+          <div />
+        )}
+      </section>
 
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1 text-start">{t('thumbnailImage')}</label>
-        <div
-          onClick={() => thumbnailInputRef.current?.click()}
-          className="border-2 border-dashed border-gray-200 rounded-xl overflow-hidden cursor-pointer hover:border-blue-400 transition-colors"
-        >
-          {thumbnailPreview ? (
-            <div className="relative h-36">
-              <img src={thumbnailPreview} alt="thumbnail" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                <p className="text-white text-sm font-medium">{t('changeImage')}</p>
+      {/* Pricing */}
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold text-gray-800 text-start">{tx("السعر", "Pricing")}</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <Controller
+            name="enrollmentType"
+            control={control}
+            render={({ field }) => (
+              <CustomSelect
+                label={tx("نوع الاشتراك", "Enrollment")}
+                value={field.value}
+                onChange={field.onChange}
+                options={options(ENROLLMENT_TYPES, ENROLLMENT_LABELS)}
+              />
+            )}
+          />
+          <div>
+            <Label required>{tx("العملة", "Currency")}</Label>
+            <input {...register("currency")} className={inputClass(Boolean(errors.currency))} disabled={enrollmentType === "FREE"} />
+          </div>
+          {enrollmentType === "PAID" && (
+            <>
+              <div>
+                <Label required>{tx("السعر الأصلي", "Original price")}</Label>
+                <input type="number" min={0} step="0.01" {...register("originalPrice")} className={inputClass(Boolean(errors.originalPrice))} />
+                <ErrorText message={errors.originalPrice?.message} />
               </div>
-            </div>
-          ) : (
-            <div className="h-28 flex flex-col items-center justify-center gap-2 text-gray-400">
-              <Upload className="w-6 h-6" />
-              <p className="text-sm">{t('clickToUploadImage')}</p>
-            </div>
+              <div>
+                <Label>{tx("سعر الخصم (اختياري)", "Sale price (optional)")}</Label>
+                <input type="number" min={0} step="0.01" {...register("salePrice")} className={inputClass(Boolean(errors.salePrice))} />
+                <ErrorText message={errors.salePrice?.message} />
+              </div>
+            </>
           )}
         </div>
-        {errors.thumbnailFile && <p className="text-red-500 text-xs mt-1 text-start">{errors.thumbnailFile.message as string}</p>}
-        <input ref={thumbnailInputRef} type="file" accept="image/*" className="hidden" onChange={handleThumbnailChange} />
-      </div>
+      </section>
 
-      {/* <button
-        type="button"
-        onClick={() => attachInputRef.current?.click()}
-        className="w-full flex items-center justify-center gap-2 border border-dashed border-gray-300 hover:border-blue-400 text-gray-500 py-2.5 rounded-xl text-sm transition-colors"
-      >
-        <Upload className="w-4 h-4" /> {t('uploadAdditionalFiles')}
-      </button>
-      <input ref={attachInputRef} type="file" multiple className="hidden" onChange={handleAttachFiles} /> */}
+      {/* Extra */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <Label>{tx("المدة بالساعات", "Duration (hours)")}</Label>
+          <input type="number" min={0} step="0.5" {...register("durationHours")} className={inputClass(Boolean(errors.durationHours))} />
+        </div>
+        <div>
+          <Label>{tx("الكلمات المفتاحية (مفصولة بفاصلة)", "Tags (comma separated)")}</Label>
+          <input {...register("tags")} className={inputClass()} />
+        </div>
+        <label className="flex items-center gap-2 text-sm text-gray-700 md:col-span-2">
+          <input type="checkbox" {...register("hasCertificate")} className="w-4 h-4" />
+          {tx("الكورس يمنح شهادة", "Course grants a certificate")}
+        </label>
+      </section>
+
+      {/* Media */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <Label>{tx("صورة الكورس", "Thumbnail")}</Label>
+          <div
+            onClick={() => thumbnailRef.current?.click()}
+            className="border-2 border-dashed border-gray-200 rounded-xl overflow-hidden cursor-pointer hover:border-blue-400 transition-colors"
+          >
+            {thumbnailPreview ? (
+              <img
+                src={thumbnailPreview.startsWith("blob:") ? thumbnailPreview : mediaUrl(thumbnailPreview) ?? ""}
+                alt="thumbnail"
+                className="w-full h-32 object-cover"
+              />
+            ) : (
+              <div className="h-32 flex flex-col items-center justify-center gap-2 text-gray-400">
+                <Upload className="w-6 h-6" />
+                <p className="text-sm">{tx("اضغط لرفع صورة", "Click to upload")}</p>
+              </div>
+            )}
+          </div>
+          <input ref={thumbnailRef} type="file" accept="image/*" className="hidden" onChange={handleThumbnail} />
+        </div>
+        <div>
+          <Label>{tx("فيديو تعريفي", "Preview video")}</Label>
+          <div
+            onClick={() => videoRef.current?.click()}
+            className="h-32 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-blue-400 transition-colors flex flex-col items-center justify-center gap-2 text-gray-400 px-3 text-center"
+          >
+            <Film className="w-6 h-6" />
+            {previewVideoFile ? (
+              <span className="flex items-center gap-2 text-sm text-gray-700 break-all">
+                {previewVideoFile.name}
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setValue("previewVideoFile", null);
+                    if (videoRef.current) videoRef.current.value = "";
+                  }}
+                >
+                  <X className="w-4 h-4 text-red-500" />
+                </button>
+              </span>
+            ) : (
+              <p className="text-sm">
+                {previewVideoUrl ? tx("يوجد فيديو — اضغط للاستبدال", "Video set — click to replace") : tx("اضغط لرفع فيديو", "Click to upload")}
+              </p>
+            )}
+          </div>
+          <input ref={videoRef} type="file" accept="video/*" className="hidden" onChange={handleVideo} />
+        </div>
+      </section>
     </div>
   );
-};
-
-export default CourseFormFields;
+}

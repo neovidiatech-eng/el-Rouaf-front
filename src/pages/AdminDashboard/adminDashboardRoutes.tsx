@@ -23,7 +23,9 @@ import {
   ShieldCheck,
   Repeat,
   Trophy,
-  MessageSquare
+  MessageSquare,
+  FolderOpen,
+  ShoppingCart,
 } from 'lucide-react';
 import TransactionRequests from "../../features/admin/pages/TransactionRequests";
 
@@ -68,6 +70,8 @@ const TeacherAvailabilityPage = lazyWithRetry(
 const FeedbackPage = lazyWithRetry(() => import("../../features/admin/pages/Feedback"));
 
 const SubjectsPage = lazyWithRetry(() => import("../../features/admin/pages/Subjects"));
+const CategoriesPage = lazyWithRetry(() => import("../../features/admin/pages/Categories"));
+const CourseOrdersPage = lazyWithRetry(() => import("../../features/admin/pages/CourseOrders"));
 const LMSCoursesPage = lazyWithRetry(() => import("../../features/admin/pages/LMSCourses/LMSCourses"));
 const SettingsPage = lazyWithRetry(() => import("../../features/admin/pages/Settings"));
 const RolesPage = lazyWithRetry(() => import("../../features/admin/pages/Roles"));
@@ -97,6 +101,20 @@ export const adminDashboardRoutes: RouteConfig[] = [
         icon: Play,
         path: "lms-courses",
         element: <LMSCoursesPage />,
+      },
+      {
+        id: "categories",
+        label: "sidebar_categories",
+        icon: FolderOpen,
+        path: "categories",
+        element: <CategoriesPage />,
+      },
+      {
+        id: "course-orders",
+        label: "sidebar_course_orders",
+        icon: ShoppingCart,
+        path: "course-orders",
+        element: <CourseOrdersPage />,
       },
     ],
   },

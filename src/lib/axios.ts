@@ -3,6 +3,13 @@ import { baseURL } from "../consts";
 import i18n from "../../i18n";
 import { message, Modal } from "antd";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Skip the global error toast; the caller handles the error itself. */
+    skipErrorToast?: boolean;
+  }
+}
+
 const api = axios.create({
   baseURL: baseURL,
   timeout: 300000,
@@ -36,6 +43,10 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const data = error.response?.data;
+
+    if (error.config?.skipErrorToast) {
+      return Promise.reject(error);
+    }
 
     let errorMessage = "An unknown error occurred. Please try again.";
 

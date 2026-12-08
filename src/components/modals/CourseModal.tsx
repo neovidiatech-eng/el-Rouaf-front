@@ -1,140 +1,102 @@
-import { useLanguage } from '../../contexts/LanguageContext';
-import { useRef, useEffect } from 'react';
-import { X } from 'lucide-react';
-import { FormProvider, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { CourseFormData, getCourseSchema } from '../../lib/schemas/CourseSchema';
-
-import { useTranslation } from 'react-i18next';
-import CourseFormFields from '../../features/admin/pages/LMSCourses/components/CourseFormFields';
-import { CourseItem } from '../../types/course';
-import { AttachedFile } from '../../types/lmsCourses';
-import { baseURL } from '../../consts';
+import { useEffect, useMemo } from "react";
+import { X } from "lucide-react";
+import { FormProvider, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { message } from "antd";
+import { useTranslation } from "react-i18next";
+import {
+  CourseFormData,
+  getCourseFormDefaults,
+  getCourseSchema,
+  toCoursePayload,
+} from "../../lib/schemas/CourseSchema";
+import CourseFormFields from "../../features/admin/pages/LMSCourses/components/CourseFormFields";
+import { CourseItem } from "../../types/course";
+import { useCreateCourse, useUpdateCourse } from "../../features/admin/hooks/useCourses";
+import { useCategories } from "../../features/admin/hooks/useCategories";
+import { useSubjects } from "../../features/admin/hooks/useSubjects";
+import { categoryName, useTx } from "../../features/admin/pages/LMSCourses/courseUtils";
 
 interface CourseModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: CourseFormData) => void;
   course?: CourseItem | null;
-  subjectCategories: { id: string; name: string }[];
 }
 
-type RawCourseAttachment = CourseItem['attatchments'];
-
-function normalizeCourseAttachments(att: RawCourseAttachment): AttachedFile[] {
-  if (!att) return [];
-  if (Array.isArray(att)) return att;
-
-  if (typeof att === 'string') {
-    const url = att.startsWith('http') ? att : `${baseURL}/${att}`;
-    return [
-      {
-        id: Math.random(),
-        name: att.split('/').pop() || 'ملف مرفق',
-        size: 0,
-        type: '',
-        url,
-      },
-    ];
-  }
-
-  const url = att.url
-    ? att.url.startsWith('http')
-      ? att.url
-      : `${baseURL}/${att.url}`
-    : '';
-
-  return [
-    {
-      id: att.id ?? Math.random(),
-      name: att.name || 'ملف مرفق',
-      size: att.size ?? 0,
-      type: att.type ?? '',
-      url,
-    },
-  ];
-}
-
-export default function CourseModal({
-  isOpen,
-  onClose,
-  onSubmit,
-  course,
-  subjectCategories,
-}: CourseModalProps) {
-  const { language } = useLanguage();
+export default function CourseModal({ isOpen, onClose, course }: CourseModalProps) {
   const { t } = useTranslation();
-  const thumbnailInputRef = useRef<HTMLInputElement>(null);
-  const attachInputRef = useRef<HTMLInputElement>(null);
+  const { tx, language, isAr } = useTx();
+  const { data: categoriesResponse } = useCategories();
+  const { data: subjectsResponse } = useSubjects();
+  const createCourse = useCreateCourse();
+  const updateCourse = useUpdateCourse();
+  const isSaving = createCourse.isPending || updateCourse.isPending;
+
+  const categories = useMemo(
+    () =>
+      (categoriesResponse?.data?.categories ?? []).map((category) => ({
+        value: category.id,
+        label: categoryName(category, language) || category.slug,
+      })),
+    [categoriesResponse, language],
+  );
+
+  const subjects = useMemo(
+    () =>
+      ((subjectsResponse?.subjects ?? []) as { id: string; name_ar: string; name_en: string }[]).map((subject) => ({
+        value: subject.id,
+        label: isAr ? subject.name_ar : subject.name_en,
+      })),
+    [subjectsResponse, isAr],
+  );
 
   const methods = useForm<CourseFormData>({
     resolver: zodResolver(getCourseSchema(t)),
-    defaultValues: {
-      title: '',
-      description: '',
-      category: subjectCategories.filter(c => c.id !== 'الكل' && c.id !== 'All')[0]?.id || '',
-      videoUrl: '',
-      pdfUrl: '',
-      thumbnailFile: null,
-      thumbnailPreview: '',
-      attachments: [],
-    },
+    defaultValues: getCourseFormDefaults(course),
   });
-
   const { reset, handleSubmit } = methods;
 
   useEffect(() => {
-    if (isOpen) {
-      if (course) {
-        reset({
-          title: course.title,
-          description: course.description,
-          category: course.subjectId || course.subject?.id || '',
-          videoUrl: course.videoUrl,
-          pdfUrl: course.pdfurl,
-          thumbnailFile: null,
-          thumbnailPreview: course.image,
-          attachments: normalizeCourseAttachments(course.attatchments),
-        });
-      } else {
-        reset({
-          title: '',
-          description: '',
-          category: subjectCategories.filter(c => c.id !== 'الكل' && c.id !== 'all')[0]?.id || '',
-          videoUrl: '',
-          thumbnailFile: null,
-          thumbnailPreview: '',
-          attachments: [],
-        });
-      }
-    }
-  }, [isOpen, course, reset, subjectCategories]);
+    if (isOpen) reset(getCourseFormDefaults(course));
+  }, [isOpen, course, reset]);
 
   if (!isOpen) return null;
+
+  const onSubmit = (data: CourseFormData) => {
+    const payload = toCoursePayload(data);
+    const files = { thumbnail: data.thumbnailFile, previewVideo: data.previewVideoFile };
+    const options = {
+      onSuccess: () => {
+        message.success(course ? tx("تم تحديث الكورس", "Course updated") : tx("تم إضافة الكورس", "Course created"));
+        onClose();
+      },
+    };
+
+    if (course) {
+      updateCourse.mutate({ id: course.id, payload, files }, options);
+    } else {
+      createCourse.mutate({ payload, files }, options);
+    }
+  };
 
   return (
     <div className="fixed inset-0 !mt-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm" onClick={onClose}>
       <div
-        className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto no-scrollbar flex flex-col" dir={language === 'ar' ? 'rtl' : 'ltr'}
-        onClick={e => e.stopPropagation()}
+        className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto no-scrollbar flex flex-col"
+        dir={isAr ? "rtl" : "ltr"}
+        onClick={(event) => event.stopPropagation()}
       >
-        <div className="sticky top-0 bg-[var(--color-primary)] px-8 py-6 flex items-center justify-between rounded-t-2xl z-50">
+        <div className="sticky top-0 bg-[var(--color-primary)] px-8 py-5 flex items-center justify-between rounded-t-2xl z-50">
+          <h2 className="text-xl font-bold text-white">{course ? t("edit_course") : t("add_new_course")}</h2>
           <button onClick={onClose} className="p-2 hover:bg-white/20 rounded-xl transition-colors">
             <X className="w-5 h-5 text-white/80" />
           </button>
-          <h2 className="text-2xl font-bold text-white">
-            {course ? t('edit_course') : t('add_new_course')}
-          </h2>
         </div>
 
         <div className="p-8">
           <FormProvider {...methods}>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              <CourseFormFields
-                subjectCategories={subjectCategories}
-                thumbnailInputRef={thumbnailInputRef}
-                attachInputRef={attachInputRef}
-              />
+              <CourseFormFields categories={categories} subjects={subjects} />
 
               <div className="flex gap-4 pt-6 border-t border-gray-100">
                 <button
@@ -142,13 +104,14 @@ export default function CourseModal({
                   onClick={onClose}
                   className="flex-1 px-6 py-3 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
                 >
-                  {t('cancel')}
+                  {t("cancel")}
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-6 py-3 btn-primary text-white rounded-xl text-sm font-medium transition-all shadow-lg shadow-blue-600/20 active:scale-[0.98]"
+                  disabled={isSaving}
+                  className="flex-1 px-6 py-3 btn-primary text-white rounded-xl text-sm font-medium transition-all shadow-lg disabled:opacity-60"
                 >
-                  {course ? t('save_changes') : t('add')}
+                  {isSaving ? tx("جاري الحفظ...", "Saving...") : course ? t("save_changes") : t("add")}
                 </button>
               </div>
             </form>

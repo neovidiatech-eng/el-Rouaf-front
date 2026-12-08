@@ -87,7 +87,7 @@ export default function Students() {
   const isModerator = role === 'moderator' || role === 'supervisor';
 
   const { data: adminApiResponse, isLoading: adminLoading } = useStudents(studentsQueryParams, { enabled: !isModerator });
-  const { data: adminAllStudentsResponse } = useStudents({ limit: 1000 }, { enabled: !isModerator });
+  const { data: adminAllStudentsResponse } = useStudents({ limit: 100}, { enabled: !isModerator });
   
   const { data: modApiResponse, isLoading: modLoading } = useStudentsModerators({ enabled: isModerator });
 

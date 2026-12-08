@@ -257,6 +257,8 @@
   "sidebar_roles": "Roles",
   "sidebar_expenses": "Expenses",
   "sidebar_transactions": "Transactions",
+  "sidebar_categories":"Categories",
+  "sidebar_course_orders":"Course Orders",
   "sidebar_settings": "Settings",
   "lms_courses_title": "Courses",
   "lms_courses_subtitle": "Manage all courses and educational content",

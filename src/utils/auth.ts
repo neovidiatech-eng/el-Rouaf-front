@@ -8,8 +8,6 @@ export interface AuthPermission {
 }
 
 const fixedDashboardPaths: Record<string, string> = {
-  teacher: "/teacher-dashboard",
-  student: "/student-dashboard",
   parent: "/parent-dashboard",
   moderator: "/supervisor-dashboard",
   supervisor: "/supervisor-dashboard",
@@ -56,6 +54,8 @@ const routeResources: Record<string, string[]> = {
 
 export const getDashboardPathForRole = (role?: string | null) => {
   if (!role || role === "No role assigned") return "/login";
+  // Student and teacher dashboards are currently disabled.
+  if (role === "student" || role === "teacher") return "/login";
   return fixedDashboardPaths[role] || "/dashboard";
 };
 

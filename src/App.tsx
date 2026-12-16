@@ -28,8 +28,6 @@ const ForgotPassword = lazyWithRetry(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazyWithRetry(() => import('./pages/ResetPassword'));
 const VerifyAccount = lazyWithRetry(() => import('./pages/VerifyAccount'));
 const AdminDashboard = lazyWithRetry(() => import('./pages/AdminDashboard/AdminDashboard'));
-const StudentDashboard = lazyWithRetry(() => import('./features/student/pages/StudentDashboard'));
-const TeacherDashboard = lazyWithRetry(() => import('./pages/TeacherDashboard/TeacherDashboard'));
 import AuthGuard from './components/guards/AuthGuard';
 import GuestGuard from './components/guards/GuestGuard';
 import { Provider } from "react-redux";
@@ -110,15 +108,6 @@ function SocketProvider() {
                         <Route path="/dashboard/*" element={<AdminDashboard />} />
                       </Route>
 
-
-                      <Route element={<AuthGuard allowedRoles={['student']} />}>
-                        <Route path="/student-dashboard/*" element={<StudentDashboard />} />
-                      </Route>
-
-
-                      <Route element={<AuthGuard allowedRoles={['teacher']} />}>
-                        <Route path="/teacher-dashboard/*" element={<TeacherDashboard />} />
-                      </Route>
 
                       <Route element={<AuthGuard allowedRoles={['parent']} />}>
                         <Route path="/parent-dashboard/*" element={<ParentDashboard />} />

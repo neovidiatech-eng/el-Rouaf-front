@@ -6,7 +6,12 @@ const GuestGuard = () => {
   const role = localStorage.getItem('role');
 
   if (token) {
-    if (role && role !== "No role assigned") return <Navigate to={getDashboardPathForRole(role)} replace />;
+    if (role && role !== "No role assigned") {
+      const dashboardPath = getDashboardPathForRole(role);
+      // These roles have no dashboard route while student/teacher access is disabled.
+      if (dashboardPath === "/login") return <Outlet />;
+      return <Navigate to={dashboardPath} replace />;
+    }
     
     // If token exists but no role is found, clear and stay at login
     localStorage.removeItem('token');

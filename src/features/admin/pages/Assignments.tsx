@@ -42,6 +42,7 @@ export default function Assignments() {
     pending: { ar: 'قيد الانتظار', en: 'Pending' },
     submitted: { ar: 'تم التسليم', en: 'Submitted' },
     graded: { ar: 'تم التصحيح', en: 'Graded' },
+    completed: { ar: 'مكتمل', en: 'Completed' },
 
     empty: {
       ar: 'لا توجد واجبات',
@@ -185,6 +186,10 @@ export default function Assignments() {
                 <option value="graded">
                   {text.graded[language]}
                 </option>
+
+                <option value="completed">
+                  {text.completed[language]}
+                </option>
               </select>
 
               {/* Subject */}
@@ -324,14 +329,13 @@ export default function Assignments() {
                             : 'bg-green-100 text-green-800'
                         }`}
                       >
-                        {
-                          text[
-                            assignment.status as
-                              | 'pending'
-                              | 'submitted'
-                              | 'graded'
-                          ][language]
-                        }
+                        {text[
+                          assignment.status as
+                            | 'pending'
+                            | 'submitted'
+                            | 'graded'
+                            | 'completed'
+                        ]?.[language] ?? assignment.status}
                       </span>
                     </td>
                   </tr>

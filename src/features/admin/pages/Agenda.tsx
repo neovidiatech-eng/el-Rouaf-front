@@ -55,7 +55,7 @@ export default function Agenda() {
   const [modalOpen, setModalOpen] = useState(false);
   const locale = language === "ar" ? "ar-EG" : "en-US";
 
-  const { data: studentsResponse } = useStudents({ limit: 1000 });
+  const { data: studentsResponse } = useStudents({ limit: 100 });
   const { data: teachersResponse } = useTeacher({ limit: 100 });
 
   const studentMap = useMemo(() => {

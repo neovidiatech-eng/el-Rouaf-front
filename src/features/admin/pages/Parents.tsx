@@ -191,7 +191,10 @@ const parents = parentsData?.data?.parents || [];
                   <td className="px-6 py-4 text-gray-700 text-start">{parent.phone}</td>
                   <td className="px-6 py-4 text-start">
                     <span className="inline-flex items-center gap-2 px-3 py-1 bg-primary-light text-white rounded-full text-sm font-medium">
-                      {parent.students?.length} {text.students[language]}
+                      {parent.students?.length || 0}{" "}
+                      {language === 'ar'
+                        ? (parent.students?.length === 1 ? 'طالب' : 'طلاب')
+                        : (parent.students?.length === 1 ? 'student' : 'students')}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-start">

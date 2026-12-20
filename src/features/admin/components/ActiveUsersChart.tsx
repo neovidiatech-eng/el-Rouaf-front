@@ -31,9 +31,9 @@ export default function ActiveUsersChart({ activeUsers }: ActiveUsersChartProps)
   ];
 
   const studentsPercent = total > 0 ? Math.round((students / total) * 100) : 0;
-  const instructorsPercent = total > 0 ? 100 - studentsPercent : 0;
-  const adminsPercent = total > 0 ? 100 - studentsPercent - instructorsPercent : 0;
-  const parentsPercent = total > 0 ? 100 - studentsPercent - instructorsPercent - adminsPercent : 0;
+  const instructorsPercent = total > 0 ? Math.round((instructors / total) * 100) : 0;
+  const adminsPercent = total > 0 ? Math.round((admins / total) * 100) : 0;
+  const parentsPercent = total > 0 ? Math.round((parents / total) * 100) : 0;
 
   return (
     <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 flex flex-col items-center h-full">

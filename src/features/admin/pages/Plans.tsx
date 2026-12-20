@@ -50,7 +50,7 @@ export default function Plans() {
           name_ar: item.name_ar,
           name_en: item.name_en,
           description: item.description || "",
-          price: Number(item.price),
+          price: Number(item.price) || 0,
           currency: item.currency,
           currencyId: item.currencyId,
           duration: item.duration,

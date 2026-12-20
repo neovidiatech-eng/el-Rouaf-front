@@ -190,7 +190,9 @@ function CoursesList({ onManage }: { onManage: (courseId: string) => void }) {
     ) : (
       <span className="flex items-center gap-1.5">
         <span className="font-semibold text-gray-900">{formatPrice(course.salePrice ?? course.originalPrice, course.currency)}</span>
-        {course.salePrice && <span className="text-xs text-gray-400 line-through">{formatPrice(course.originalPrice, course.currency)}</span>}
+        {course.salePrice && Number(course.salePrice) < Number(course.originalPrice) && (
+          <span className="text-xs text-gray-400 line-through">{formatPrice(course.originalPrice, course.currency)}</span>
+        )}
       </span>
     );
 

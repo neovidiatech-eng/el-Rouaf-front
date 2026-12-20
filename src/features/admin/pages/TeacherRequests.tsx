@@ -16,11 +16,34 @@ const REQUEST_TYPES: Record<string, { ar: string; en: string; color: string }> =
     en: 'Cancel',
     color: 'bg-red-100 text-red-700'
   },
+  hour_price_change: {
+    ar: 'تغيير سعر الساعة',
+    en: 'Hour Price Change',
+    color: 'bg-amber-100 text-amber-700'
+  },
   other: {
     ar: 'أخرى',
     en: 'Other',
     color: 'bg-gray-100 text-gray-700'
   }
+};
+
+const formatRequestReason = (reason?: string, lang: 'ar' | 'en' = 'ar') => {
+  if (!reason) return '---';
+  const cleaned = reason.replace(/\s+[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').trim();
+  if (lang === 'ar' && /^rate change for student$/i.test(cleaned)) {
+    return 'طلب تغيير سعر الساعة للطالب';
+  }
+  return cleaned || reason;
+};
+
+const getRoleLabel = (role?: string, lang: 'ar' | 'en' = 'ar') => {
+  const lower = String(role || '').toLowerCase();
+  if (lower === 'teacher') return lang === 'ar' ? 'معلم' : 'Teacher';
+  if (lower === 'student') return lang === 'ar' ? 'طالب' : 'Student';
+  if (lower === 'parent') return lang === 'ar' ? 'ولي أمر' : 'Parent';
+  if (lower === 'moderator') return lang === 'ar' ? 'مشرف' : 'Moderator';
+  return role || '---';
 };
 
 const getRequestTypeInfo = (type?: string) => {
@@ -36,6 +59,9 @@ const getRequestTypeInfo = (type?: string) => {
   }
   if (lower.includes('cancel')) {
     return { ar: 'إلغاء', en: 'Cancel', color: 'bg-red-100 text-red-700' };
+  }
+  if (lower.includes('hour_price') || lower.includes('price_change')) {
+    return { ar: 'تغيير سعر الساعة', en: 'Hour Price Change', color: 'bg-amber-100 text-amber-700' };
   }
   return { ar: type, en: type, color: 'bg-gray-100 text-gray-700' };
 };
@@ -255,7 +281,7 @@ export default function TeacherRequests() {
                       })()}
                     </td>
                     <td className="px-5 py-4 text-start">
-                      {request.requesterRole}
+                      {getRoleLabel(request.requesterRole, language)}
                     </td>
                     <td className="px-5 py-4 text-start">
                       <p className="text-sm text-gray-900">
@@ -266,7 +292,7 @@ export default function TeacherRequests() {
                       </p>
                     </td>
                     <td className="px-5 py-4 text-start">
-                      <p className="text-sm text-gray-900">{request.reason}</p>
+                      <p className="text-sm text-gray-900">{formatRequestReason(request.reason, language)}</p>
                     </td>
                     <td className="px-5 py-4 text-start">
                       <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${getStatusBadge(request.status)}`}>

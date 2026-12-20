@@ -40,11 +40,36 @@ export default function Notifications() {
       title: isRtl ? "الرسالة" : "Message",
       dataIndex: "message",
       key: "message",
-      render: (text: string, record: Notification) => (
-        <span className={record.isRead ? "text-gray-500" : "font-bold text-gray-900"}>
-          {text}
-        </span>
-      ),
+      render: (text: string, record: Notification) => {
+        const cleanedText = (text || "").replace(/["«]?null["»]?/gi, isRtl ? "(بدون اسم)" : "(untitled)");
+        return (
+          <span className={record.isRead ? "text-gray-500" : "font-bold text-gray-900"}>
+            {cleanedText}
+          </span>
+        );
+      },
+    },
+    {
+      title: isRtl ? "المرجع" : "Reference",
+      key: "reference",
+      render: (_: any, record: Notification) => {
+        if (!record.referenceType && !record.referenceId) {
+          return <span className="text-gray-400 text-xs">—</span>;
+        }
+        const typeLabel = record.referenceType || "item";
+        return (
+          <div className="flex flex-col gap-1">
+            <Tag color="geekblue" className="w-fit m-0">
+              {typeLabel}
+            </Tag>
+            {record.referenceId && (
+              <span className="text-[11px] text-gray-400 font-mono" title={record.referenceId}>
+                {record.referenceId.slice(0, 8)}…
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       title: isRtl ? "التاريخ" : "Date",

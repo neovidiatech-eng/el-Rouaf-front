@@ -13,7 +13,7 @@ const PAGE_SIZE = 10;
 
 export default function CourseOrders() {
   const { tx, language, isAr } = useTx();
-  const [status, setStatus] = useState<CourseOrderStatus | undefined>("PENDING");
+  const [status, setStatus] = useState<CourseOrderStatus | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [review, setReview] = useState<{ order: CourseOrder; decision: "approved" | "rejected" } | null>(null);
 

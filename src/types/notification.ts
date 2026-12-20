@@ -5,6 +5,8 @@ export interface Notification {
   message: string;
   isRead: boolean;
   type: string;
+  referenceId?: string | null;
+  referenceType?: string | null;
   createdAt: string;
 }
 

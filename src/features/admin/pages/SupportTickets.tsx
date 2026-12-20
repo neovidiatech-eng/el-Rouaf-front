@@ -242,6 +242,15 @@ function TicketsList({ onOpen }: { onOpen: (id: string) => void }) {
     search: debouncedSearch.trim() || undefined,
   });
   const { data: staff = [] } = useTicketStaff(!assignedOnly);
+  const assign = useAssignTicket();
+  const staffOptions = useMemo(
+    () =>
+      staff.map((member) => ({
+        value: member.userId,
+        label: member.name || member.email,
+      })),
+    [staff],
+  );
 
   const scopedTo = assignedOnly ? assignedStaffId : undefined;
   const counts = {
@@ -342,18 +351,37 @@ function TicketsList({ onOpen }: { onOpen: (id: string) => void }) {
           <table className="w-full text-sm">
             <thead className="border-b border-gray-100 bg-gray-50 text-xs font-semibold text-gray-600">
               <tr>
-                <th className="px-4 py-3 text-start">#</th>
-                <th className="px-4 py-3 text-start">{tx("الموضوع", "Subject")}</th>
-                <th className="px-4 py-3 text-start">{tx("مقدم الطلب", "Requester")}</th>
-                <th className="px-4 py-3 text-start">{tx("الأولوية", "Priority")}</th>
-                <th className="px-4 py-3 text-start">{tx("الحالة", "Status")}</th>
-                {!assignedOnly && <th className="px-4 py-3 text-start">{tx("المسؤول", "Assignee")}</th>}
-                <th className="px-4 py-3 text-start">{tx("آخر نشاط", "Last activity")}</th>
+                <th className="px-3 py-3 text-start">#</th>
+                <th className="px-3 py-3 text-start">{tx("الموضوع", "Subject")}</th>
+                <th className="px-3 py-3 text-start">{tx("مقدم الطلب", "Requester")}</th>
+                <th className="px-3 py-3 text-start">{tx("الأولوية", "Priority")}</th>
+                <th className="px-3 py-3 text-start">{tx("الحالة", "Status")}</th>
+                {!assignedOnly && <th className="px-3 py-3 text-start">{tx("المسؤول", "Assignee")}</th>}
+                <th className="px-3 py-3 text-start">{tx("آخر نشاط", "Last activity")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {tickets.map((ticket) => (
-                <TicketRow key={ticket.id} ticket={ticket} onOpen={onOpen} ago={dates.ago} full={dates.full} />
+                <TicketRow
+                  key={ticket.id}
+                  ticket={ticket}
+                  onOpen={onOpen}
+                  ago={dates.ago}
+                  full={dates.full}
+                  staffOptions={staffOptions}
+                  isAssigning={assign.isPending}
+                  onAssign={(moderatorUserId) =>
+                    assign.mutate(
+                      { ticketId: ticket.id, moderatorUserId },
+                      {
+                        onSuccess: () =>
+                          message.success(
+                            moderatorUserId ? tx("تم إسناد التذكرة", "Ticket assigned") : tx("تم إلغاء الإسناد", "Ticket unassigned"),
+                          ),
+                      },
+                    )
+                  }
+                />
               ))}
             </tbody>
           </table>
@@ -378,21 +406,27 @@ function TicketRow({
   onOpen,
   ago,
   full,
+  staffOptions,
+  isAssigning,
+  onAssign,
 }: {
   ticket: SupportTicket;
   onOpen: (id: string) => void;
   ago: (value?: string | null) => string;
   full: (value?: string | null) => string;
+  staffOptions: { value: string; label: string }[];
+  isAssigning: boolean;
+  onAssign: (moderatorUserId: string | null) => void;
 }) {
   const { tx } = useTx();
   const { assignedOnly } = useScope();
   return (
     <tr onClick={() => onOpen(ticket.id)} className="cursor-pointer transition-colors hover:bg-gray-50">
-      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-gray-400">#{ticket.ticketNumber}</td>
-      <td className="max-w-xs px-4 py-3">
+      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-gray-400">#{ticket.ticketNumber}</td>
+      <td className="max-w-[200px] px-3 py-3">
         <p className="truncate font-medium text-gray-900">{ticket.subject}</p>
       </td>
-      <td className="px-4 py-3">
+      <td className="max-w-[180px] px-3 py-3">
         <div className="flex items-center gap-2">
           <Avatar name={ticket.user?.name} size="sm" />
           <div className="min-w-0">
@@ -401,18 +435,27 @@ function TicketRow({
           </div>
         </div>
       </td>
-      <td className="whitespace-nowrap px-4 py-3">
+      <td className="whitespace-nowrap px-3 py-3">
         <PriorityLabel priority={ticket.priority} />
       </td>
-      <td className="whitespace-nowrap px-4 py-3">
+      <td className="whitespace-nowrap px-3 py-3">
         <StatusBadge status={ticket.status} />
       </td>
       {!assignedOnly && (
-        <td className="whitespace-nowrap px-4 py-3 text-gray-600">
-          {ticket.staff?.name ?? <span className="text-xs text-gray-400">{tx("غير مُسندة", "Unassigned")}</span>}
+        <td className="whitespace-nowrap px-3 py-3 text-gray-600" onClick={(e) => e.stopPropagation()}>
+          <div className="w-36">
+            <CustomSelect
+              allowClear
+              value={ticket.assignedStaffId ?? undefined}
+              disabled={isAssigning}
+              placeholder={tx("غير مُسندة", "Unassigned")}
+              onChange={(val?: string) => onAssign(val ?? null)}
+              options={staffOptions}
+            />
+          </div>
         </td>
       )}
-      <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500" title={full(ticket.lastMessageAt ?? ticket.updatedAt)}>
+      <td className="whitespace-nowrap px-3 py-3 text-xs text-gray-500" title={full(ticket.lastMessageAt ?? ticket.updatedAt)}>
         {ago(ticket.lastMessageAt ?? ticket.updatedAt)}
       </td>
     </tr>

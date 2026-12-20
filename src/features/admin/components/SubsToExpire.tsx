@@ -11,6 +11,11 @@ const formatRelativeTime = (isoString: string, locale: string): string => {
     if (isNaN(date.getTime())) return isoString;
 
     const diffMs = Date.now() - date.getTime();
+    // For future expiration dates, show the formatted date directly instead of "in X seconds"
+    if (diffMs < 0) {
+      return date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
+    }
+
     const diffSecs = Math.floor(diffMs / 1000);
     const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 

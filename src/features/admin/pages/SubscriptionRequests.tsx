@@ -292,31 +292,31 @@ export default function SubscriptionRequests() {
             <table className="w-full" dir={language === 'ar' ? 'rtl' : 'ltr'}>
               <thead>
                 <tr className="border-b border-gray-200 bg-gray-50">
-                  <th className="px-4 py-4 text-start text-sm font-semibold text-gray-700">
+                  <th className="px-3 py-3 text-start text-xs font-semibold text-gray-700">
                     {text.studentName[language]}
                   </th>
-                  <th className="px-4 py-4 text-start text-sm font-semibold text-gray-700">
+                  <th className="px-3 py-3 text-start text-xs font-semibold text-gray-700">
                     {text.phone[language]}
                   </th>
-                  <th className="px-4 py-4 text-start text-sm font-semibold text-gray-700">
+                  <th className="px-3 py-3 text-start text-xs font-semibold text-gray-700">
                     {text.email[language]}
                   </th>
-                  <th className="px-4 py-4 text-start text-sm font-semibold text-gray-700">
+                  <th className="px-3 py-3 text-start text-xs font-semibold text-gray-700">
                     {text.plan[language]}
                   </th>
-                  <th className="px-4 py-4 text-start text-sm font-semibold text-gray-700">
+                  <th className="px-3 py-3 text-start text-xs font-semibold text-gray-700">
                     {text.price[language]}
                   </th>
-                  <th className="px-4 py-4 text-start text-sm font-semibold text-gray-700">
+                  <th className="px-3 py-3 text-start text-xs font-semibold text-gray-700">
                     {text.sessionsCount[language]}
                   </th>
-                  <th className="px-4 py-4 text-start text-sm font-semibold text-gray-700">
+                  <th className="px-3 py-3 text-start text-xs font-semibold text-gray-700">
                     {text.requestDate[language]}
                   </th>
-                  <th className="px-4 py-4 text-start text-sm font-semibold text-gray-700">
+                  <th className="px-3 py-3 text-start text-xs font-semibold text-gray-700">
                     {text.status[language]}
                   </th>
-                  <th className="px-4 py-4 text-start text-sm font-semibold text-gray-700">
+                  <th className="px-3 py-3 text-start text-xs font-semibold text-gray-700">
                     {text.actions[language]}
                   </th>
                 </tr>
@@ -327,30 +327,31 @@ export default function SubscriptionRequests() {
                     key={request.id}
                     className="hover:bg-gray-50 transition-colors"
                   >
-                    <td className="px-4 py-4 text-start text-sm font-medium text-gray-900">
+                    <td className="px-3 py-3 text-start text-sm font-medium text-gray-900 max-w-[140px] truncate">
                       {request.studentName}
                     </td>
-                    <td className="px-4 py-4 text-start text-sm text-gray-600" dir="ltr">
+                    <td className="px-3 py-3 text-start text-xs text-gray-600 whitespace-nowrap" dir="ltr">
                       <WhatsAppPhone phone={request.phone} />
                     </td>
-                    <td className="px-4 py-4 text-start text-sm text-gray-600" dir="ltr">
+                    <td className="px-3 py-3 text-start text-xs text-gray-600 max-w-[160px] truncate" dir="ltr" title={request.email}>
                       {request.email}
                     </td>
-                    <td className="px-4 py-4 text-start text-sm text-gray-900">
+                    <td className="px-3 py-3 text-start text-sm text-gray-900 whitespace-nowrap">
                       {request.plan.name}
                     </td>
-                    <td className="px-4 py-4 text-start text-sm font-semibold text-gray-900">
+                    <td className="px-3 py-3 text-start text-sm font-semibold text-gray-900 whitespace-nowrap">
                       {request.plan.price}
                     </td>
-                    <td className="px-4 py-4 text-start text-sm text-gray-900">
+                    <td className="px-3 py-3 text-start text-sm text-gray-900 whitespace-nowrap">
                       <span className="font-semibold">{request.plan.sessionsCount}</span>{" "}
-                      {text.session[language]}
-                      
+                      {language === "ar"
+                        ? (request.plan.sessionsCount === 1 ? "حصة" : "حصص")
+                        : (request.plan.sessionsCount === 1 ? "session" : "sessions")}
                     </td>
-                    <td className="px-4 py-4 text-start text-sm text-gray-900">
+                    <td className="px-3 py-3 text-start text-xs text-gray-900 whitespace-nowrap">
                       {request.requestDate}
                     </td>
-                    <td className="px-4 py-4 text-start">
+                    <td className="px-3 py-3 text-start whitespace-nowrap">
                       <span
                         className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${getStatusStyle(
                           request.status

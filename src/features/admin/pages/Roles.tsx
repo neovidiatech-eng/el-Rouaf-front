@@ -151,7 +151,7 @@ export default function Roles() {
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div className="overflow-x-auto">
                     {isLoading ? (
-                        <TableSkeleton rows={itemsPerPage} columns={2} />
+                        <TableSkeleton rows={itemsPerPage} columns={3} />
                     ) : (
                         <table className="w-full">
                             {/* HEADER */}
@@ -159,7 +159,10 @@ export default function Roles() {
                                 <tr>
                                     <th className="px-6 py-4 text-start text-sm font-semibold text-gray-700">
                                         {t("roleName")}
-                                    </th>                            
+                                    </th>
+                                    <th className="px-6 py-4 text-start text-sm font-semibold text-gray-700">
+                                        {language === "ar" ? "الصلاحيات" : "Permissions"}
+                                    </th>
                                     <th className="px-6 py-4 text-start text-sm font-semibold text-gray-700">
                                         {t("actions")}
                                     </th>
@@ -192,6 +195,35 @@ export default function Roles() {
                                             </td>
 
                                            
+
+                                            {/* PERMISSIONS */}
+                                            <td className="px-6 py-4">
+                                                {role.permissions && role.permissions.length > 0 ? (
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+                                                            <ShieldCheck className="w-3.5 h-3.5" />
+                                                            {role.permissions.length}
+                                                        </span>
+                                                        {role.permissions.slice(0, 3).map((perm: any) => (
+                                                            <span
+                                                                key={perm.id}
+                                                                className="px-2 py-0.5 rounded-md text-xs bg-gray-100 text-gray-700"
+                                                            >
+                                                                {perm.name}
+                                                            </span>
+                                                        ))}
+                                                        {role.permissions.length > 3 && (
+                                                            <span className="text-xs text-gray-400">
+                                                                +{role.permissions.length - 3}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-xs text-gray-400">
+                                                        {language === "ar" ? "لا توجد صلاحيات" : "No permissions"}
+                                                    </span>
+                                                )}
+                                            </td>
 
                                             {/* ACTIONS */}
                                             <td className="px-6 py-4">

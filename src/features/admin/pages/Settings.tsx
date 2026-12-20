@@ -1,18 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  // Save,
   Check,
   ChevronRight,
   Monitor,
-  // Facebook,
-  // Instagram,
-  // Youtube,
-  // Send,
-  // Linkedin,
-  // MessageCircle,
-  // Twitter,
+  Wallet,
+  Clock,
 } from 'lucide-react';
+import { message } from 'antd';
+import api from '../../../lib/axios';
 
 import { useSettings, /*SocialLink*/ } from '../../../contexts/SettingsContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
@@ -87,12 +83,16 @@ import {
 //     },
 //   ];
 
-type Tab = 'Student Attendance';
+type Tab = 'Student Attendance' | 'Payment & Wallet' | 'Booking Rules';
 
 function useTabs() {
   const { t } = useTranslation();
+  const { language } = useLanguage();
+  const isAr = language === 'ar';
   const tabs: { id: Tab; label: string; icon: any }[] = [
     { id: 'Student Attendance', label: t('settings_tab_studentAttendance'), icon: Monitor },
+    { id: 'Payment & Wallet', label: isAr ? 'المحفظة والعمولة' : 'Payment & Wallet', icon: Wallet },
+    { id: 'Booking Rules', label: isAr ? 'مهل الحجز والجلسات' : 'Booking & Session Rules', icon: Clock },
   ];
   return tabs;
 }
@@ -112,11 +112,46 @@ export default function SettingsPage() {
   const [paidSessionCount, setPaidSessionCount] = useState('');
   const [studentCanJoin, setStudentCanJoin] = useState(false);
 
+  const [walletNumber, setWalletNumber] = useState('');
+  const [instapayNumber, setInstapayNumber] = useState('');
+  const [courseCommission, setCourseCommission] = useState('');
+  const [bookingLeadHours, setBookingLeadHours] = useState('');
+  const [sessionBufferMinutes, setSessionBufferMinutes] = useState('');
+  const [cancellationLeadHours, setCancellationLeadHours] = useState('');
+  const [isPatchingExtra, setIsPatchingExtra] = useState(false);
+
   const {
     data: studentAttendance,
     isLoading: isStudentAttendanceLoading,
     isError: isStudentAttendanceError,
   } = useStudentAttendance();
+
+  useEffect(() => {
+    const raw: any = (studentAttendance as any)?.data ?? studentAttendance;
+    if (!raw || typeof raw !== 'object') return;
+    if (raw.paidSessionCount !== undefined) setPaidSessionCount(String(raw.paidSessionCount));
+    if (raw.studentCanJoin !== undefined) setStudentCanJoin(Boolean(raw.studentCanJoin));
+    if (raw.walletNumber !== undefined) setWalletNumber(String(raw.walletNumber ?? ''));
+    if (raw.instapayNumber !== undefined) setInstapayNumber(String(raw.instapayNumber ?? ''));
+    if (raw.courseCommissionPercentage !== undefined) setCourseCommission(String(raw.courseCommissionPercentage ?? ''));
+    if (raw.bookingLeadTimeHours !== undefined) setBookingLeadHours(String(raw.bookingLeadTimeHours ?? ''));
+    if (raw.sessionBufferMinutes !== undefined) setSessionBufferMinutes(String(raw.sessionBufferMinutes ?? ''));
+    if (raw.cancellationLeadTimeHours !== undefined) setCancellationLeadHours(String(raw.cancellationLeadTimeHours ?? ''));
+  }, [studentAttendance]);
+
+  const handleSaveExtraSettings = async (payload: Record<string, any>) => {
+    setIsPatchingExtra(true);
+    try {
+      await api.patch('/settings/', payload);
+      setIsSaved(true);
+      message.success(isRtl ? 'تم حفظ الإعدادات بنجاح' : 'Settings saved successfully');
+      setTimeout(() => setIsSaved(false), 2000);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || (isRtl ? 'فشل حفظ الإعدادات' : 'Failed to save settings'));
+    } finally {
+      setIsPatchingExtra(false);
+    }
+  };
 
   const addStudentAttendanceMutation = useAddStudentAttendance();
 
@@ -286,6 +321,139 @@ export default function SettingsPage() {
                   {t('settings_loadError')}
                 </div>
               ) : null}
+            </SectionCard>
+          )}
+
+          {activeTab === 'Payment & Wallet' && (
+            <SectionCard
+              title={isRtl ? 'إعدادات المحفظة وإنستاباي وعمولة الكورسات' : 'Wallet, InstaPay & Course Commission'}
+              icon={Wallet}
+              primaryColor={settings.primaryColor}
+            >
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 mb-2 ${isRtl ? 'text-right' : 'text-left'}`}>
+                    {isRtl ? 'رقم المحفظة الإلكترونية' : 'Wallet Number'}
+                  </label>
+                  <input
+                    type="text"
+                    value={walletNumber}
+                    onChange={(e) => setWalletNumber(e.target.value)}
+                    placeholder="010xxxxxxxx"
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 mb-2 ${isRtl ? 'text-right' : 'text-left'}`}>
+                    {isRtl ? 'رقم / عنوان إنستاباي' : 'InstaPay Number / Handle'}
+                  </label>
+                  <input
+                    type="text"
+                    value={instapayNumber}
+                    onChange={(e) => setInstapayNumber(e.target.value)}
+                    placeholder="name@instapay"
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 mb-2 ${isRtl ? 'text-right' : 'text-left'}`}>
+                    {isRtl ? 'نسبة عمولة الكورسات (%)' : 'Course Commission (%)'}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={courseCommission}
+                    onChange={(e) => setCourseCommission(e.target.value)}
+                    placeholder="20"
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+              <button
+                onClick={() =>
+                  handleSaveExtraSettings({
+                    walletNumber: walletNumber.trim(),
+                    instapayNumber: instapayNumber.trim(),
+                    courseCommissionPercentage: Number(courseCommission) || 0,
+                  })
+                }
+                disabled={isPatchingExtra}
+                className="px-6 py-2.5 rounded-xl text-white font-medium transition-all disabled:opacity-70"
+                style={{ backgroundColor: isSaved ? '#16a34a' : settings.primaryColor }}
+              >
+                {isPatchingExtra ? t('saving') : isSaved ? t('settings_saved') : (isRtl ? 'حفظ الإعدادات' : 'Save Settings')}
+              </button>
+            </SectionCard>
+          )}
+
+          {activeTab === 'Booking Rules' && (
+            <SectionCard
+              title={isRtl ? 'مهل الحجز والفاصل بين الحصص وإلغاء الحجز' : 'Booking Lead Time, Buffer & Cancellation'}
+              icon={Clock}
+              primaryColor={settings.primaryColor}
+            >
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 mb-2 ${isRtl ? 'text-right' : 'text-left'}`}>
+                    {isRtl ? 'مهلة الحجز قبل الجلسة (ساعات)' : 'Booking Lead Time (hours)'}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={bookingLeadHours}
+                    onChange={(e) => setBookingLeadHours(e.target.value)}
+                    placeholder="24"
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 mb-2 ${isRtl ? 'text-right' : 'text-left'}`}>
+                    {isRtl ? 'الفاصل بين الحصص (دقائق)' : 'Session Buffer (minutes)'}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={sessionBufferMinutes}
+                    onChange={(e) => setSessionBufferMinutes(e.target.value)}
+                    placeholder="15"
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className={`block text-sm font-medium text-gray-700 mb-2 ${isRtl ? 'text-right' : 'text-left'}`}>
+                    {isRtl ? 'مهلة إلغاء الحجز (ساعات)' : 'Cancellation Deadline (hours)'}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={cancellationLeadHours}
+                    onChange={(e) => setCancellationLeadHours(e.target.value)}
+                    placeholder="12"
+                    className={inputCls}
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+              <button
+                onClick={() =>
+                  handleSaveExtraSettings({
+                    bookingLeadTimeHours: Number(bookingLeadHours) || 0,
+                    sessionBufferMinutes: Number(sessionBufferMinutes) || 0,
+                    cancellationLeadTimeHours: Number(cancellationLeadHours) || 0,
+                  })
+                }
+                disabled={isPatchingExtra}
+                className="px-6 py-2.5 rounded-xl text-white font-medium transition-all disabled:opacity-70"
+                style={{ backgroundColor: isSaved ? '#16a34a' : settings.primaryColor }}
+              >
+                {isPatchingExtra ? t('saving') : isSaved ? t('settings_saved') : (isRtl ? 'حفظ الإعدادات' : 'Save Settings')}
+              </button>
             </SectionCard>
           )}
         </div>

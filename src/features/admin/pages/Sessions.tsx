@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Search, Plus, Eye, Trash2, Edit, RefreshCw } from "lucide-react";
+import { Search, Plus, Eye, Trash2, Edit, RefreshCw, UserCheck } from "lucide-react";
 import Pagination from "../../../components/ui/Pagination";
 import { useTranslation } from "react-i18next";
 import {
@@ -14,6 +14,7 @@ import {
 import AddSessionModal from "../../../components/modals/AddSessionModal";
 import ViewSessionModal from "../../../components/modals/ViewSessionModal";
 import EditSessionModal from "../../../components/modals/EditSessionModal";
+import SessionAttendanceModal from "../../../components/modals/SessionAttendanceModal";
 import ConfirmModal from "../../../components/modals/ConfirmModal";
 import { Schedule, UpdateSchedulePayload } from "../../../types/scheduales";
 import {
@@ -48,6 +49,7 @@ export default function Sessions() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [attendanceSession, setAttendanceSession] = useState<Schedule | null>(null);
   const [selectedSession, setSelectedSession] = useState<Schedule | null>(null);
   const [groupedSessions, setGroupedSessions] = useState<Schedule[]>([]);
   const [sessionToDelete, setSessionToDelete] = useState<Schedule | null>(null);
@@ -632,6 +634,13 @@ export default function Sessions() {
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2 justify-end">
                       <button
+                        onClick={() => setAttendanceSession(session)}
+                        className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                        title={language === "ar" ? "الحضور" : "Attendance"}
+                      >
+                        <UserCheck className="w-4 h-4" />
+                      </button>
+                      <button
                         onClick={() => {
                           const grouped = scheduleData.filter((s: Schedule) => {
                             if (session.parent_recurring_id && s.parent_recurring_id) {
@@ -647,6 +656,13 @@ export default function Sessions() {
                         title={t("view")}
                       >
                         <Eye className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setAttendanceSession(session)}
+                        className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                        title={language === "ar" ? "الحضور" : "Attendance"}
+                      >
+                        <UserCheck className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => {
@@ -729,6 +745,13 @@ export default function Sessions() {
         isOpen={!!sessionToDelete}
         onClose={() => setSessionToDelete(null)}
         onConfirm={confirmDelete}
+      />
+
+      <SessionAttendanceModal
+        isOpen={!!attendanceSession}
+        onClose={() => setAttendanceSession(null)}
+        sessionId={attendanceSession?.id || null}
+        sessionTitle={attendanceSession?.title}
       />
     </div>
   );

@@ -1,5 +1,5 @@
 import { useState, lazy, useMemo, useEffect, ElementType } from 'react';
-import { Search, Eye, Pencil, Trash2, Plus, Users, UserCheck, UserX, ClipboardList, Check, Copy } from 'lucide-react';
+import { Search, Eye, Pencil, Trash2, Plus, Users, UserCheck, UserX, ClipboardList, Check, Copy, SlidersHorizontal } from 'lucide-react';
 import WhatsAppPhone from '../../../components/ui/WhatsAppPhone';
 import Pagination from '../../../components/ui/Pagination';
 import CustomSelect from '../../../components/ui/CustomSelect';
@@ -14,6 +14,7 @@ const AddStudentModal = lazy(() => import('../../../components/modals/AddStudent
 const ViewStudentModal = lazy(() => import('../../../components/modals/ViewStudentModal'));
 const EditStudentModal = lazy(() => import('../../../components/modals/EditStudentModal'));
 const EditStudentPlanModal = lazy(() => import('../../../components/modals/EditStudentPlanModal'));
+const StudentQuickActionsModal = lazy(() => import('../../../components/modals/StudentQuickActionsModal'));
 
 
 
@@ -32,6 +33,7 @@ export default function Students() {
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isEditPlanModalOpen, setIsEditPlanModalOpen] = useState(false);
+  const [quickActionStudent, setQuickActionStudent] = useState<Student | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [copiedPasswordId, setCopiedPasswordId] = useState<string | null>(null);
 
@@ -605,6 +607,13 @@ export default function Students() {
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2 justify-start">
                           <button
+                            onClick={() => setQuickActionStudent(student)}
+                            className="p-2 hover:bg-emerald-50 rounded-lg transition-colors group"
+                            title={language === 'ar' ? 'الحصص / المعلم / الخطة' : 'Sessions / Teacher / Plan'}
+                          >
+                            <SlidersHorizontal className="w-4 h-4 text-gray-400 group-hover:text-emerald-600" />
+                          </button>
+                          <button
                             onClick={() => handleViewStudent(student)}
                             className="p-2 hover:bg-gray-100 rounded-lg transition-colors group"
                             title={t('view')}
@@ -765,6 +774,11 @@ export default function Students() {
             throw error;
           }
         }}
+      />
+      <StudentQuickActionsModal
+        isOpen={!!quickActionStudent}
+        onClose={() => setQuickActionStudent(null)}
+        student={quickActionStudent}
       />
       {ConfirmDialog}
     </div>

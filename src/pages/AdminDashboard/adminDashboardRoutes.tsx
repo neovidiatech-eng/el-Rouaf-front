@@ -27,6 +27,10 @@ import {
   FolderOpen,
   ShoppingCart,
   LifeBuoy,
+  Award,
+  Scale,
+  CalendarClock,
+  HelpCircle,
 } from 'lucide-react';
 import TransactionRequests from "../../features/admin/pages/TransactionRequests";
 
@@ -81,6 +85,11 @@ const ViolationsPage = lazyWithRetry(() => import("../../features/admin/pages/Vi
 const RanksPage = lazyWithRetry(() => import("../../features/admin/pages/Ranks"));
 
 const ModeratorsPage = lazyWithRetry(() => import("../../features/admin/pages/ModeratorsRequests"));
+const CertificatesPage = lazyWithRetry(() => import("../../features/admin/pages/Certificates"));
+const LedgerPage = lazyWithRetry(() => import("../../features/admin/pages/Ledger"));
+const SessionRequestsPage = lazyWithRetry(() => import("../../features/admin/pages/SessionRequests"));
+const QuestionBankPage = lazyWithRetry(() => import("../../features/admin/pages/QuestionBank"));
+const ChatMonitorPage = lazyWithRetry(() => import("../../features/admin/pages/ChatMonitor"));
 
 export const adminDashboardRoutes: RouteConfig[] = [
   {
@@ -240,6 +249,20 @@ export const adminDashboardRoutes: RouteConfig[] = [
         path: "assignments",
         element: <AssignmentsPage />,
       },
+      {
+        id: "question-bank",
+        label: "sidebar_question_bank",
+        icon: HelpCircle,
+        path: "question-bank",
+        element: <QuestionBankPage />,
+      },
+      {
+        id: "certificates",
+        label: "sidebar_certificates",
+        icon: Award,
+        path: "certificates",
+        element: <CertificatesPage />,
+      },
     ],
   },
   {
@@ -328,6 +351,13 @@ export const adminDashboardRoutes: RouteConfig[] = [
         icon: FileQuestion,
         path: "transaction-requests",
         element: <TransactionRequests />,
+      },
+      {
+        id: "ledger",
+        label: "sidebar_ledger",
+        icon: Scale,
+        path: "ledger",
+        element: <LedgerPage />,
       }
     ],
   },
@@ -337,6 +367,20 @@ export const adminDashboardRoutes: RouteConfig[] = [
     icon: FileQuestion,
     path: "requests",
     element: <TeacherRequestsPage />,
+  },
+  {
+    id: "session-requests",
+    label: "sidebar_session_requests",
+    icon: CalendarClock,
+    path: "session-requests",
+    element: <SessionRequestsPage />,
+  },
+  {
+    id: "chat-monitor",
+    label: "sidebar_chat_monitor",
+    icon: MessageSquare,
+    path: "chat-monitor",
+    element: <ChatMonitorPage />,
   },
   {
     id: "support-tickets",

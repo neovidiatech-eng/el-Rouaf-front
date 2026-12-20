@@ -200,6 +200,9 @@ export default function Exams() {
                   {text.columnTitle[language]}
                 </th>
                 <th className="px-6 py-4 text-start text-sm font-semibold text-gray-900">
+                  {text.columnStudent[language]}
+                </th>
+                <th className="px-6 py-4 text-start text-sm font-semibold text-gray-900">
                   {text.columnSubject[language]}
                 </th>
                 <th className="px-6 py-4 text-start text-sm font-semibold text-gray-900">
@@ -227,7 +230,10 @@ export default function Exams() {
                   className="hover:bg-gray-50 transition-colors"
                 >
                   <td className="px-6 py-4 text-start text-gray-900 font-medium">
-                    {exam.studentName}
+                    {exam.title || "—"}
+                  </td>
+                  <td className="px-6 py-4 text-start text-gray-900">
+                    {exam.studentName || "—"}
                   </td>
                   <td className="px-6 py-4 text-start">
                     <span className="text-primary font-medium hover:underline cursor-pointer">
@@ -238,7 +244,9 @@ export default function Exams() {
                     {exam.teacher}
                   </td>
                   <td className="px-6 py-4 text-start text-gray-600">
-                    {new Date(exam.dueDate).toISOString().split("T")[0]}
+                    {exam.dueDate && !isNaN(new Date(exam.dueDate).getTime())
+                      ? new Date(exam.dueDate).toISOString().split("T")[0]
+                      : "—"}
                   </td>
                   <td className="px-6 py-4 text-start text-gray-600">
                     {exam.duration}

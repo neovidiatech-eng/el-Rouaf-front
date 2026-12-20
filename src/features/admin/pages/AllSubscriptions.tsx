@@ -52,8 +52,14 @@ export default function AllSubscriptions() {
   const { data, isLoading } = useSubscription();
   const { mutate: renewSubscription } = useRenewSubscription();
 
+  const subscriptionsList = useMemo(() => {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray((data as any)?.subscriptions)) return (data as any).subscriptions as SubscriptionData[];
+    return [];
+  }, [data]);
+
   const handleRenew = (id: string) => {
-    const originalSub = data?.find((s: SubscriptionData) => s.id === id);
+    const originalSub = subscriptionsList.find((s: SubscriptionData) => s.id === id);
     if (!originalSub) return;
     setRenewSubData(originalSub);
     setShowPlanModal(true);
@@ -131,11 +137,11 @@ export default function AllSubscriptions() {
   };
 
   const formattedSubscriptions = useMemo(() => {
-    if (!data || !Array.isArray(data)) return [];
-    return data
+    if (!subscriptionsList.length) return [];
+    return subscriptionsList
       .map(mapApiToSubscription)
       .sort((a, b) => new Date(b.rawStartDate).getTime() - new Date(a.rawStartDate).getTime());
-  }, [data, language]);
+  }, [subscriptionsList, language]);
 
   const filteredSubscriptions = formattedSubscriptions.filter((subscription) => {
     const matchesSearch =

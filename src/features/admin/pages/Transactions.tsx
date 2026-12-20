@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect } from 'react';
-import dayjs from 'dayjs';
 import { TrendingUp, TrendingDown, DollarSign, Search, Eye, RefreshCw, RotateCcw } from 'lucide-react';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import ViewTransactionModal from '../../../components/modals/ViewTransactionModal';
@@ -13,8 +12,8 @@ export default function Transactions() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterType, setFilterType] = useState('all');
-  const [month_start, setMonthStart] = useState(dayjs().startOf('month').format('YYYY-MM-DD'));
-  const [month_end, setMonthEnd] = useState(dayjs().endOf('month').format('YYYY-MM-DD'));
+  const [month_start, setMonthStart] = useState('');
+  const [month_end, setMonthEnd] = useState('');
   const [selectedCurrency, setSelectedCurrency] = useState('EGP');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
@@ -41,7 +40,7 @@ export default function Transactions() {
     currentPage,
     itemsPerPage,
     transactionFilters,
-    !!(month_start && month_end),
+    true,
   );
   const transactions = response?.data?.transactions || [];
   const serverPagination = response?.data?.pagination;

@@ -50,19 +50,35 @@ const FeedbackPage = () => {
         setIsModalOpen(true);
     };
 
-    const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US', {
+    const formatDate = (dateString?: string | null) => {
+        if (!dateString) return '—';
+        const d = new Date(dateString);
+        if (isNaN(d.getTime())) return '—';
+        return d.toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US', {
             year: 'numeric',
             month: 'short',
             day: 'numeric',
         });
     };
 
+    const formatTime = (timeOrDateString?: string | null) => {
+        if (!timeOrDateString) return '—';
+        const timeOnlyMatch = timeOrDateString.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+        if (timeOnlyMatch) {
+            const d = new Date();
+            d.setHours(Number(timeOnlyMatch[1]), Number(timeOnlyMatch[2]), 0, 0);
+            return d.toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+        const d = new Date(timeOrDateString);
+        if (isNaN(d.getTime())) return '—';
+        return d.toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+    };
+
     return (
         <div className="p-6 space-y-6" dir={language === 'ar' ? 'rtl' : 'ltr'}>
             <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-8">
                 <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
-                    {language === 'ar' ? 'التقارير' : 'Reports'}
+                    {language === 'ar' ? 'تقييمات الجلسات' : 'Session Evaluations'}
                 </h1>
                 
                 <div className="relative w-full md:w-96">
@@ -135,11 +151,11 @@ const FeedbackPage = () => {
                                 <div className="flex items-center text-sm text-gray-500 gap-2 flex-wrap">
                                     <div className="flex items-center gap-1">
                                         <Calendar className="w-4 h-4 text-gray-400" />
-                                        <span>{formatDate(item.schedule.start_time)}</span>
+                                        <span>{formatDate(item.schedule?.start_time || item.schedule?.createdAt || item.createdAt)}</span>
                                     </div>
                                     <div className="flex items-center gap-1">
                                         <Clock className="w-4 h-4 text-gray-400" />
-                                        <span dir="ltr">{new Date(item.schedule.start_time).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                                        <span dir="ltr">{formatTime(item.schedule?.start_time || item.createdAt)}</span>
                                     </div>
                                 </div>
                             </div>

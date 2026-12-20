@@ -21,7 +21,6 @@ export default function Parents() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedParent, setSelectedParent] = useState<Parent | null>(null);
-    const [copiedPasswordId, setCopiedPasswordId] = useState<string | null>(null);
   
   const [currentPage, setCurrentPage] = useState(1);
   const { confirm, ConfirmDialog } = useConfirm();
@@ -49,13 +48,6 @@ const parents = parentsData?.data?.parents || [];
   const { mutateAsync: createParentMutate } = useCreateParent();
   const { mutateAsync: deleteParentMutate } = useDeleteParent();
   const { mutateAsync: updateParentMutate } = useUpdateParentStatus();
-
-
-   const handleCopyPassword = (userId: string, password: string) => {
-    navigator.clipboard.writeText(password);
-    setCopiedPasswordId(userId);
-    setTimeout(() => setCopiedPasswordId(null), 2000);
-  };
 
 
   const handleAddParent = async (parentData: ParentFormData) => {
@@ -179,9 +171,6 @@ const parents = parentsData?.data?.parents || [];
               <tr>
                 <th className="px-6 py-4 text-start text-sm font-semibold text-gray-700">{text.parentName[language]}</th>
                 <th className="px-6 py-4 text-start text-sm font-semibold text-gray-700">{text.email[language]}</th>
-                {isSuperAdmin && (
-                  <th className="px-6 py-4 text-start text-sm font-semibold text-gray-700">{text.password[language]}</th>
-                )}
                 <th className="px-6 py-4 text-start text-sm font-semibold text-gray-700">{text.phone[language]}</th>
                 <th className="px-6 py-4 text-start text-sm font-semibold text-gray-700">{text.children[language]}</th>
                 <th className="px-6 py-4 text-start text-sm font-semibold text-gray-700">{text.actions[language]}</th>
@@ -199,26 +188,6 @@ const parents = parentsData?.data?.parents || [];
                     </div>
                   </td>
                   <td className="px-6 py-4 text-gray-700 text-start">{parent.email}</td>
-                  {isSuperAdmin && (
-                    <td className="px-6 py-4">
-                        <div className="flex items-center gap-2 group">
-                          <span className="text-sm text-gray-600">{parent.password || '-'}</span>
-                          {parent.password && (
-                            <button
-                              onClick={() => handleCopyPassword(parent.id, parent.password)}
-                              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-gray-100 rounded"
-                              title={text.copy[language]}
-                            >
-                              {copiedPasswordId === parent.id ? (
-                                <Check className="w-4 h-4 text-green-600" />
-                              ) : (
-                                <Copy className="w-4 h-4 text-gray-400 hover:text-gray-600" />
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                  )}
                   <td className="px-6 py-4 text-gray-700 text-start">{parent.phone}</td>
                   <td className="px-6 py-4 text-start">
                     <span className="inline-flex items-center gap-2 px-3 py-1 bg-primary-light text-white rounded-full text-sm font-medium">

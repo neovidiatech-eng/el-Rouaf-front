@@ -14,16 +14,31 @@ export default function ViewFeedbackModal({ isOpen, onClose, feedback }: ViewFee
 
   if (!isOpen || !feedback) return null;
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US', {
+  const formatDate = (dateString?: string | null) => {
+    if (!dateString) return '—';
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
     });
   };
   
-  const formatTime = (dateString: string) => {
-    return new Date(dateString).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', {
+  const formatTime = (timeOrDateString?: string | null) => {
+    if (!timeOrDateString) return '—';
+    const timeOnlyMatch = timeOrDateString.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (timeOnlyMatch) {
+      const d = new Date();
+      d.setHours(Number(timeOnlyMatch[1]), Number(timeOnlyMatch[2]), 0, 0);
+      return d.toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+    const d = new Date(timeOrDateString);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', {
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -40,7 +55,7 @@ export default function ViewFeedbackModal({ isOpen, onClose, feedback }: ViewFee
             <div className="p-2 bg-white/20 rounded-lg backdrop-blur-md">
               <MessageSquare className="w-6 h-6" />
             </div>
-            <h2 className="text-2xl font-bold">{language === 'ar' ? 'تفاصيل التقرير' : 'Report Details'}</h2>
+            <h2 className="text-2xl font-bold">{language === 'ar' ? 'تفاصيل التقييم' : 'Evaluation Details'}</h2>
           </div>
           <button
             onClick={onClose}
@@ -65,11 +80,11 @@ export default function ViewFeedbackModal({ isOpen, onClose, feedback }: ViewFee
               <div className="bg-white p-4 rounded-lg shadow-sm border border-emerald-50">
                 <p className="text-sm text-gray-500 mb-1">{language === 'ar' ? 'التاريخ والوقت' : 'Date & Time'}</p>
                 <p className="font-semibold text-gray-900 flex items-center gap-2">
-                  {formatDate(feedback.schedule.start_time)}
+                  {formatDate(feedback.schedule?.start_time || feedback.schedule?.createdAt || feedback.createdAt)}
                 </p>
                 <p className="text-sm text-gray-600 flex items-center gap-1 mt-1">
                   <Clock className="w-3 h-3" />
-                  <span dir="ltr">{formatTime(feedback.schedule.start_time)} - {formatTime(feedback.schedule.end_time)}</span>
+                  <span dir="ltr">{formatTime(feedback.schedule?.start_time || feedback.createdAt)} - {formatTime(feedback.schedule?.end_time)}</span>
                 </p>
               </div>
             </div>

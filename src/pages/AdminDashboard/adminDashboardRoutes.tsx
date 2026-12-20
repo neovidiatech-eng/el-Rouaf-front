@@ -31,6 +31,7 @@ import {
   Scale,
   CalendarClock,
   HelpCircle,
+  Link2,
 } from 'lucide-react';
 import TransactionRequests from "../../features/admin/pages/TransactionRequests";
 
@@ -52,6 +53,7 @@ const ModeratorPage = lazyWithRetry(() => import("../../features/admin/pages/Mod
 const StudentsPage = lazyWithRetry(() => import("../../features/admin/pages/Students"));
 const TeachersPage = lazyWithRetry(() => import("../../features/admin/pages/Teachers"));
 const ParentsPage = lazyWithRetry(() => import("../../features/admin/pages/Parents"));
+const ParentLinksPage = lazyWithRetry(() => import("../../features/admin/pages/ParentLinks"));
 const SessionsPage = lazyWithRetry(() => import("../../features/admin/pages/Sessions"));
 const AgendaPage = lazyWithRetry(() => import("../../features/admin/pages/Agenda"));
 const ExamsPage = lazyWithRetry(() => import("../../features/admin/pages/Exams"));
@@ -65,6 +67,7 @@ const CurrenciesPage = lazyWithRetry(() => import("../../features/admin/pages/Cu
 const ExpensesPage = lazyWithRetry(() => import("../../features/admin/pages/Expenses"));
 const TransactionsPage = lazyWithRetry(() => import("../../features/admin/pages/Transactions"));
 const TeacherRequestsPage = lazyWithRetry(() => import("../../features/admin/pages/TeacherRequests"));
+const TeacherProfileRequestsPage = lazyWithRetry(() => import("../../features/admin/pages/TeacherProfileRequests"));
 const TeacherSubscriptionsPage = lazyWithRetry(
   () => import("../../features/admin/pages/TeacherSubscriptions"),
 );
@@ -169,6 +172,13 @@ export const adminDashboardRoutes: RouteConfig[] = [
         path: "parents",
         element: <ParentsPage />,
       },
+      {
+        id: "parent-links",
+        label: "sidebar_parent_links",
+        icon: Link2,
+        path: "parent-links",
+        element: <ParentLinksPage />,
+      },
     ],
   },
 
@@ -184,6 +194,13 @@ export const adminDashboardRoutes: RouteConfig[] = [
         icon: GraduationCap,
         path: "teachers",
         element: <TeachersPage />,
+      },
+      {
+        id: "teacher-profile-requests",
+        label: "sidebar_teacher_profile_requests",
+        icon: UserCheck,
+        path: "teacher-profile-requests",
+        element: <TeacherProfileRequestsPage />,
       },
       {
         id: "teacher-availability",

@@ -76,8 +76,24 @@ export interface TeacherProfileInfo {
   status: string;
   active: boolean;
   user_id?: string;
-  meeting_link:string;
+  meeting_link: string;
+  bio?: string | null;
+  cvUrl?: string | null;
+  introVideoUrl?: string | null;
+  image?: string | null;
+  timezone?: string | null;
+  profileRequest?: TeacherProfileRequestInfo;
   wallet: Wallet[];
+}
+
+export type TeacherProfileRequestStatus = "none" | "pending" | "approved" | "rejected";
+
+export interface TeacherProfileRequestInfo {
+  status: TeacherProfileRequestStatus;
+  pending: Record<string, unknown> | null;
+  submittedAt?: string | null;
+  adminNotes?: string | null;
+  reviewedAt?: string | null;
 }
 
 export interface Wallet {
@@ -158,6 +174,8 @@ export interface Withdrawal {
 
 export interface TeacherProfileData {
   teacher: TeacherProfileInfo;
+  profileRequest?: TeacherProfileRequestInfo;
+  pendingFields?: string[];
   stats: TeacherProfileStats;
   subjects: TeacherProfileSubject[];
   schedules: TeacherProfileSchedule[];

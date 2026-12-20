@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getTeacherProfile, getWithdrawals, withdrawRequest, updateMeetingLink } from "../services/TeacherProfileServices";
+import { getTeacherProfile, getWithdrawals, withdrawRequest, updateMeetingLink, updateTeacherProfile, UpdateTeacherProfilePayload } from "../services/TeacherProfileServices";
 import { message } from "antd";
 
 export const useTeacherProfile = () => {
@@ -42,4 +42,19 @@ export const useUpdateMeetingLink = () => {
             message.error(err?.response?.data?.message || "Failed to update meeting link");
         }
     })
-}
+}
+
+export const useUpdateTeacherProfile = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationKey: ["update-teacher-profile"],
+        mutationFn: (data: UpdateTeacherProfilePayload) => updateTeacherProfile(data),
+        onSuccess: (data: any) => {
+            queryClient.invalidateQueries({ queryKey: ["teacher-profile"] });
+            message.success(data.message || "Profile update submitted successfully");
+        },
+        onError: (err: any) => {
+            message.error(err?.response?.data?.message || "Failed to update profile");
+        },
+    });
+}

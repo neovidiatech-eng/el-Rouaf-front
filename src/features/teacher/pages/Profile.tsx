@@ -8,7 +8,8 @@ import {
   Video, Check, ExternalLink, Edit2, DollarSign
 } from 'lucide-react';
 import { Spin } from 'antd';
-import { useTeacherProfile, useWithdrawals, useWithdrawRequest, useUpdateMeetingLink } from '../hooks/useTeacherProfile';
+import { useTeacherProfile, useWithdrawals, useWithdrawRequest, useUpdateMeetingLink, useUpdateTeacherProfile } from '../hooks/useTeacherProfile';
+import { UpdateTeacherProfilePayload } from '../services/TeacherProfileServices';
 import WithdrawalModal from '../../../components/modals/WithdrawModal';
 
 // Internal Withdrawal Modal Component
@@ -19,11 +20,14 @@ export default function TeacherProfile() {
   const { settings } = useSettings();
   const isRtl = i18n.language.split('-')[0] === 'ar';
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
+  const [isProfileEditorOpen, setIsProfileEditorOpen] = useState(false);
+  const [profileDraft, setProfileDraft] = useState<UpdateTeacherProfilePayload>({});
 
   const { data: response, isLoading, error } = useTeacherProfile();
   const { data: withdrawalsResponse, isLoading: isWithdrawalsLoading } = useWithdrawals();
   const { mutateAsync } = useWithdrawRequest();
   const updateMeetingMutation = useUpdateMeetingLink();
+  const updateProfileMutation = useUpdateTeacherProfile();
 
   const [isEditingMeeting, setIsEditingMeeting] = useState(false);
   const [newMeetingLink, setNewMeetingLink] = useState('');
@@ -49,6 +53,8 @@ export default function TeacherProfile() {
   const profileData = response?.data || (response as any) || {};
   const teacher = profileData?.teacher || (profileData as any)?.user || profileData || {};
   const apiStats = profileData?.stats || {};
+  const profileRequest = profileData?.profileRequest || profileData?.teacher?.profileRequest || { status: 'none', pending: null };
+  const pendingFields: string[] = profileData?.pendingFields || [];
   const wallet = teacher?.wallet?.[0];
   const balance = wallet?.balance ?? 0;
   const currencySymbol = wallet?.currency?.symbol || '$';
@@ -104,6 +110,32 @@ export default function TeacherProfile() {
     }
   };
 
+  const handleOpenProfileEditor = () => {
+    const pending = profileRequest?.pending || {};
+    setProfileDraft({
+      name: teacher?.name || '',
+      phone: teacher?.phone || '',
+      gender: teacher?.gender || '',
+      meeting_link: teacher?.meeting_link || '',
+      image: teacher?.image || '',
+      hour_price: Number(teacher?.hour_price ?? teacher?.hourPrice ?? 0),
+      timezone: teacher?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+      bio: typeof pending.bio === 'string' ? pending.bio : teacher?.bio || '',
+      cvUrl: typeof pending.cvUrl === 'string' ? pending.cvUrl : teacher?.cvUrl || '',
+      introVideoUrl: typeof pending.introVideoUrl === 'string' ? pending.introVideoUrl : teacher?.introVideoUrl || '',
+    });
+    setIsProfileEditorOpen(true);
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      await updateProfileMutation.mutateAsync(profileDraft);
+      setIsProfileEditorOpen(false);
+    } catch {
+      // The mutation reports the request error.
+    }
+  };
+
   // const handleCopyLink = () => {
   //   if (teacher.meeting_link) {
   //     navigator.clipboard.writeText(teacher.meeting_link);
@@ -117,6 +149,43 @@ export default function TeacherProfile() {
     <div className="space-y-6 animate-fade-in pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-gray-900">{isRtl ? 'الملف الشخصي' : 'Profile'}</h1>
+        <button onClick={handleOpenProfileEditor} className="px-4 py-2 btn-primary rounded-xl text-sm font-semibold text-white">
+          {isRtl ? 'تعديل الملف' : 'Edit profile'}
+        </button>
+      </div>
+
+      <div className={`rounded-xl border p-4 ${profileRequest.status === 'pending' ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-white'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-semibold text-gray-800">{isRtl ? 'مراجعة الملف الشخصي' : 'Profile review'}</p>
+          <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${profileRequest.status === 'pending' ? 'bg-amber-100 text-amber-800' : profileRequest.status === 'approved' ? 'bg-green-100 text-green-700' : profileRequest.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}`}>
+            {profileRequest.status === 'pending' ? (isRtl ? 'قيد المراجعة' : 'Pending') : profileRequest.status === 'approved' ? (isRtl ? 'مقبول' : 'Approved') : profileRequest.status === 'rejected' ? (isRtl ? 'مرفوض' : 'Rejected') : (isRtl ? 'لا يوجد طلب' : 'No request')}
+          </span>
+        </div>
+        {pendingFields.length > 0 && (
+          <p className="text-xs text-gray-600 mt-2">
+            {isRtl ? 'حقول تتطلب موافقة: ' : 'Fields requiring approval: '}{pendingFields.join(', ')}
+          </p>
+        )}
+        {profileRequest?.pending && Object.keys(profileRequest.pending).length > 0 && (
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {Object.entries(profileRequest.pending).map(([field, value]) => (
+              <div key={field} className="bg-white/80 rounded-lg p-2 text-xs">
+                <p className="text-gray-500">{field}</p>
+                <p className="text-gray-800 break-words">{String(value ?? '—')}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        {profileRequest?.adminNotes && <p className="text-sm text-gray-600 mt-2">{isRtl ? 'ملاحظات الإدارة: ' : 'Admin notes: '}{profileRequest.adminNotes}</p>}
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
+        <h2 className="font-semibold text-gray-900">{isRtl ? 'النبذة والملفات الحالية' : 'Current bio and profile links'}</h2>
+        <p className="text-sm text-gray-600 whitespace-pre-wrap">{teacher?.bio || (isRtl ? 'لا توجد نبذة حالية.' : 'No current bio.')}</p>
+        <div className="flex flex-wrap gap-4 text-sm">
+          {teacher?.cvUrl && <a href={teacher.cvUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">CV</a>}
+          {teacher?.introVideoUrl && <a href={teacher.introVideoUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{isRtl ? 'الفيديو التعريفي' : 'Intro video'}</a>}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -356,6 +425,46 @@ export default function TeacherProfile() {
 
         </div>
       </div>
+
+      {isProfileEditorOpen && (
+        <div className="fixed inset-0 !mt-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => !updateProfileMutation.isPending && setIsProfileEditorOpen(false)}>
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5" dir={isRtl ? 'rtl' : 'ltr'} onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold text-gray-900">{isRtl ? 'تعديل الملف الشخصي' : 'Edit profile'}</h2>
+              <button disabled={updateProfileMutation.isPending} onClick={() => setIsProfileEditorOpen(false)} className="px-3 py-1.5 rounded-lg hover:bg-gray-100 text-sm">{isRtl ? 'إغلاق' : 'Close'}</button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {([
+                ['name', isRtl ? 'الاسم' : 'Name'],
+                ['phone', isRtl ? 'الهاتف' : 'Phone'],
+                ['gender', isRtl ? 'النوع' : 'Gender'],
+                ['meeting_link', isRtl ? 'رابط الاجتماع' : 'Meeting link'],
+                ['image', isRtl ? 'رابط الصورة' : 'Image URL'],
+                ['timezone', isRtl ? 'المنطقة الزمنية' : 'Timezone'],
+                ['cvUrl', 'CV URL'],
+                ['introVideoUrl', isRtl ? 'رابط الفيديو التعريفي' : 'Intro video URL'],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="block text-sm font-medium text-gray-700">
+                  {label}
+                  <input value={String(profileDraft[key] ?? '')} onChange={(event) => setProfileDraft((current) => ({ ...current, [key]: event.target.value }))} className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg font-normal" dir={key.toLowerCase().includes('url') || key === 'meeting_link' ? 'ltr' : undefined} />
+                </label>
+              ))}
+              <label className="block text-sm font-medium text-gray-700">
+                {isRtl ? 'سعر الساعة' : 'Hourly rate'}
+                <input type="number" min="0" value={profileDraft.hour_price ?? 0} onChange={(event) => setProfileDraft((current) => ({ ...current, hour_price: Number(event.target.value) }))} className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg font-normal" dir="ltr" />
+              </label>
+              <label className="block text-sm font-medium text-gray-700 sm:col-span-2">
+                {isRtl ? 'نبذة عن المعلم' : 'Bio'}
+                <textarea rows={4} value={profileDraft.bio || ''} onChange={(event) => setProfileDraft((current) => ({ ...current, bio: event.target.value }))} className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg font-normal" />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button disabled={updateProfileMutation.isPending} onClick={() => setIsProfileEditorOpen(false)} className="px-4 py-2 rounded-lg text-gray-600 hover:bg-gray-100">{isRtl ? 'إلغاء' : 'Cancel'}</button>
+              <button disabled={updateProfileMutation.isPending} onClick={handleSaveProfile} className="px-5 py-2 rounded-lg bg-primary text-white disabled:opacity-50">{updateProfileMutation.isPending ? (isRtl ? 'جارٍ الحفظ...' : 'Saving...') : (isRtl ? 'حفظ التعديلات' : 'Save changes')}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <WithdrawalModal
         isOpen={isWithdrawModalOpen}

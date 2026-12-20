@@ -17,6 +17,24 @@ export const withdrawRequest = async (data: { amount: number }) => {
 }
 
 export const updateMeetingLink = async (data: { meeting_link: string }) => {
-    const response = await api.patch("/teacher/profile/meeting-link", data);
+    const response = await api.patch("/teacher/profile", data);
     return response.data;
-}
+}
+
+export interface UpdateTeacherProfilePayload {
+    name?: string;
+    phone?: string;
+    gender?: string;
+    meeting_link?: string;
+    image?: string | null;
+    hour_price?: number;
+    timezone?: string;
+    bio?: string | null;
+    cvUrl?: string | null;
+    introVideoUrl?: string | null;
+}
+
+export const updateTeacherProfile = async (data: UpdateTeacherProfilePayload) => {
+    const response = await api.patch("/teacher/profile", data);
+    return response.data;
+}

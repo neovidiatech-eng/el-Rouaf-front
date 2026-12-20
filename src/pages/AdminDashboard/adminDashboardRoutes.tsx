@@ -362,19 +362,19 @@ export const adminDashboardRoutes: RouteConfig[] = [
     ],
   },
   {
-    id: "requests",
-    label: "sidebar_requests",
-    icon: FileQuestion,
-    path: "requests",
-    element: <TeacherRequestsPage />,
-  },
-  {
     id: "session-requests",
     label: "sidebar_session_requests",
     icon: CalendarClock,
-    path: "session-requests",
-    element: <SessionRequestsPage />,
+    path: "requests",
+    element: <TeacherRequestsPage />,
   },
+  // {
+  //   id: "session-requests",
+  //   label: "sidebar_session_requests",
+  //   icon: CalendarClock,
+  //   path: "session-requests",
+  //   element: <SessionRequestsPage />,
+  // },
   {
     id: "chat-monitor",
     label: "sidebar_chat_monitor",

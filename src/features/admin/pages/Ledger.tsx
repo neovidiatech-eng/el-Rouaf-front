@@ -6,15 +6,32 @@ import api from "../../../lib/axios";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import { TableSkeleton } from "../../../components/ui/CustomSkeleton";
 
-interface LedgerEntry {
-  walletId?: string;
-  userId?: string;
-  userName?: string;
-  userEmail?: string;
-  recordedBalance?: number;
-  calculatedBalance?: number;
-  difference?: number;
-  currency?: string;
+interface WalletReconciliationItem {
+  walletId: string;
+  type: string;
+  userId: string | null;
+  storedBalance: number;
+  ledgerBalance: number;
+  difference: number;
+  entryCount: number;
+  agrees: boolean;
+}
+
+interface SessionCreditReconciliationItem {
+  studentId: string;
+  userId: string;
+  storedCredits: number;
+  ledgerCredits: number;
+  difference: number;
+  entryCount: number;
+  agrees: boolean;
+}
+
+interface ReconciliationResponse {
+  balanced?: boolean;
+  wallets?: { checked: number; disagreements: WalletReconciliationItem[]; items: WalletReconciliationItem[] };
+  sessionCredits?: { checked: number; disagreements: SessionCreditReconciliationItem[]; items: SessionCreditReconciliationItem[] };
+  checkedAt?: string;
 }
 
 export default function Ledger() {
@@ -24,22 +41,22 @@ export default function Ledger() {
   const queryClient = useQueryClient();
 
   const [showAdjustModal, setShowAdjustModal] = useState(false);
-  const [targetUserId, setTargetUserId] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [confirmed, setConfirmed] = useState(false);
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
+  const [activeTab, setActiveTab] = useState<"wallets" | "credits">("wallets");
+
+  const { data, isLoading, refetch, isFetching } = useQuery<ReconciliationResponse>({
     queryKey: ["ledger-reconciliation"],
     queryFn: async () => {
       const res = await api.get("/ledger/reconciliation");
-      const raw = res.data?.data ?? res.data;
-      return Array.isArray(raw) ? raw : raw?.wallets ?? raw?.items ?? [];
+      return res.data?.data ?? res.data ?? {};
     },
   });
 
   const adjustMutation = useMutation({
-    mutationFn: async (payload: { userId?: string; amount: number; reason: string }) => {
+    mutationFn: async (payload: { amount: number; note: string }) => {
       const res = await api.post("/ledger/adjustment", payload);
       return res.data;
     },
@@ -47,7 +64,6 @@ export default function Ledger() {
       message.success(tx("تم تنفيذ التعديل اليدوي بنجاح", "Ledger adjustment applied successfully"));
       queryClient.invalidateQueries({ queryKey: ["ledger-reconciliation"] });
       setShowAdjustModal(false);
-      setTargetUserId("");
       setAmount("");
       setReason("");
       setConfirmed(false);
@@ -57,7 +73,9 @@ export default function Ledger() {
     },
   });
 
-  const entries: LedgerEntry[] = Array.isArray(data) ? data : [];
+  const walletItems: WalletReconciliationItem[] = data?.wallets?.items ?? [];
+  const creditItems: SessionCreditReconciliationItem[] = data?.sessionCredits?.items ?? [];
+  const isBalanced = data?.balanced ?? true;
 
   return (
     <div className="p-6 space-y-6" dir={isAr ? "rtl" : "ltr"}>
@@ -87,49 +105,137 @@ export default function Ledger() {
         </div>
       </div>
 
+      {/* Summary */}
+      {!isLoading && data && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white rounded-2xl border border-gray-200 p-4">
+            <p className="text-xs text-gray-500">{tx("حالة التوازن", "Balance Status")}</p>
+            <p className={`text-lg font-bold mt-1 ${isBalanced ? "text-green-600" : "text-red-600"}`}>
+              {isBalanced ? tx("متوازن", "Balanced") : tx("يوجد فروقات", "Discrepancies Found")}
+            </p>
+          </div>
+          <div className="bg-white rounded-2xl border border-gray-200 p-4">
+            <p className="text-xs text-gray-500">{tx("المحافظ المفحوصة", "Wallets Checked")}</p>
+            <p className="text-lg font-bold text-gray-900 mt-1">{data.wallets?.checked ?? walletItems.length}</p>
+          </div>
+          <div className="bg-white rounded-2xl border border-gray-200 p-4">
+            <p className="text-xs text-gray-500">{tx("أرصدة الحصص المفحوصة", "Session Credits Checked")}</p>
+            <p className="text-lg font-bold text-gray-900 mt-1">
+              {data.sessionCredits?.checked ?? creditItems.length}
+              {(data.sessionCredits?.disagreements?.length ?? 0) > 0 && (
+                <span className="text-xs text-red-600 font-medium ms-2">
+                  ({data.sessionCredits?.disagreements?.length} {tx("فروقات", "disagreements")})
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex gap-2">
+        <button
+          onClick={() => setActiveTab("wallets")}
+          className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+            activeTab === "wallets" ? "btn-primary text-white" : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
+          }`}
+        >
+          {tx("المحافظ", "Wallets")} ({walletItems.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("credits")}
+          className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+            activeTab === "credits" ? "btn-primary text-white" : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
+          }`}
+        >
+          {tx("أرصدة الحصص", "Session Credits")} ({creditItems.length})
+        </button>
+      </div>
+
       <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
         {isLoading ? (
           <TableSkeleton rows={6} columns={5} />
-        ) : entries.length === 0 ? (
+        ) : activeTab === "wallets" ? (
+          walletItems.length === 0 ? (
+            <div className="py-16 text-center text-gray-400">
+              <Scale className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p>{tx("لا توجد بيانات محافظ", "No wallet data available")}</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 border-b border-gray-200 text-gray-600">
+                  <tr>
+                    <th className="px-4 py-3 text-start">{tx("المحفظة / النوع", "Wallet / Type")}</th>
+                    <th className="px-4 py-3 text-start">{tx("الرصيد المسجل", "Stored Balance")}</th>
+                    <th className="px-4 py-3 text-start">{tx("رصيد الدفتر", "Ledger Balance")}</th>
+                    <th className="px-4 py-3 text-start">{tx("الفرق", "Difference")}</th>
+                    <th className="px-4 py-3 text-start">{tx("القيود", "Entries")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {walletItems.map((entry) => {
+                    const diff = Number(entry.difference ?? 0);
+                    return (
+                      <tr key={entry.walletId} className="hover:bg-gray-50">
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-gray-900 capitalize">{entry.type}</p>
+                          <p className="text-xs text-gray-400 font-mono">{entry.walletId.slice(0, 8)}…</p>
+                        </td>
+                        <td className="px-4 py-3 font-medium text-gray-800">{Number(entry.storedBalance ?? 0).toFixed(2)} EGP</td>
+                        <td className="px-4 py-3 font-medium text-gray-800">{Number(entry.ledgerBalance ?? 0).toFixed(2)} EGP</td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold ${
+                              entry.agrees ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                            }`}
+                          >
+                            {diff.toFixed(2)} EGP
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-gray-600">{entry.entryCount}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : creditItems.length === 0 ? (
           <div className="py-16 text-center text-gray-400">
             <Scale className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p>{tx("لا توجد بيانات مطابقة حالياً", "No reconciliation data available")}</p>
+            <p>{tx("لا توجد بيانات أرصدة حصص", "No session credits data available")}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 border-b border-gray-200 text-gray-600">
                 <tr>
-                  <th className="px-4 py-3 text-start">{tx("المستخدم / المحفظة", "User / Wallet")}</th>
-                  <th className="px-4 py-3 text-start">{tx("الرصيد المسجل", "Recorded Balance")}</th>
-                  <th className="px-4 py-3 text-start">{tx("الرصيد المحسوب", "Calculated Balance")}</th>
+                  <th className="px-4 py-3 text-start">{tx("معرّف الطالب", "Student ID")}</th>
+                  <th className="px-4 py-3 text-start">{tx("الرصيد المسجل", "Stored Credits")}</th>
+                  <th className="px-4 py-3 text-start">{tx("رصيد الدفتر", "Ledger Credits")}</th>
                   <th className="px-4 py-3 text-start">{tx("الفرق", "Difference")}</th>
+                  <th className="px-4 py-3 text-start">{tx("القيود", "Entries")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {entries.map((entry, idx) => {
+                {creditItems.map((entry) => {
                   const diff = Number(entry.difference ?? 0);
                   return (
-                    <tr key={entry.walletId || entry.userId || idx} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-gray-900">{entry.userName || entry.walletId || "—"}</p>
-                        {entry.userEmail && <p className="text-xs text-gray-400">{entry.userEmail}</p>}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-gray-800">
-                        {Number(entry.recordedBalance ?? 0).toFixed(2)} {entry.currency || "EGP"}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-gray-800">
-                        {Number(entry.calculatedBalance ?? 0).toFixed(2)} {entry.currency || "EGP"}
-                      </td>
+                    <tr key={entry.studentId} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 font-mono text-xs text-gray-700">{entry.studentId}</td>
+                      <td className="px-4 py-3 font-medium text-gray-800">{entry.storedCredits}</td>
+                      <td className="px-4 py-3 font-medium text-gray-800">{entry.ledgerCredits}</td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex px-2.5 py-1 rounded-full text-xs font-semibold ${
-                            diff === 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                            entry.agrees ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
                           }`}
                         >
-                          {diff.toFixed(2)} {entry.currency || "EGP"}
+                          {diff}
                         </span>
                       </td>
+                      <td className="px-4 py-3 text-gray-600">{entry.entryCount}</td>
                     </tr>
                   );
                 })}
@@ -143,18 +249,6 @@ export default function Ledger() {
         <div className="fixed inset-0 !mt-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowAdjustModal(false)}>
           <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-lg font-bold text-gray-900">{tx("تعديل يدوي في دفتر الأستاذ", "Manual Ledger Adjustment")}</h2>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                {tx("معرّف المستخدم / المحفظة (اختياري)", "User / Wallet ID (optional)")}
-              </label>
-              <input
-                type="text"
-                value={targetUserId}
-                onChange={(e) => setTargetUserId(e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm"
-                dir="ltr"
-              />
-            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{tx("المبلغ (موجب أو سالب)", "Amount (positive or negative)")}</label>
               <input
@@ -194,9 +288,8 @@ export default function Ledger() {
                 disabled={!amount || !reason.trim() || !confirmed || adjustMutation.isPending}
                 onClick={() =>
                   adjustMutation.mutate({
-                    userId: targetUserId.trim() || undefined,
                     amount: Number(amount),
-                    reason: reason.trim(),
+                    note: reason.trim(),
                   })
                 }
                 className="px-5 py-2 text-sm btn-primary text-white rounded-xl disabled:opacity-50"

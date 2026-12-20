@@ -9,14 +9,22 @@ import { TableSkeleton } from "../../../components/ui/CustomSkeleton";
 
 interface CertificateItem {
   id: string;
-  title?: string;
+  title?: string | null;
+  title_ar?: string | null;
+  title_en?: string | null;
+  track_ar?: string | null;
+  track_en?: string | null;
   courseName?: string;
+  certificateNumber?: string;
   studentId?: string;
   student?: { id: string; user?: { name: string; email: string } };
   user?: { name: string; email: string };
   status: string;
   revokedAt?: string | null;
   revokeReason?: string | null;
+  issueDate?: string | null;
+  pdfUrl?: string | null;
+  verificationUrl?: string | null;
   createdAt: string;
 }
 
@@ -35,7 +43,7 @@ export default function Certificates() {
   const [revokeTarget, setRevokeTarget] = useState<CertificateItem | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
 
-  const { data: studentsRes } = useStudents({ limit: 200 });
+  const { data: studentsRes } = useStudents({ limit: 100 });
   const studentsList = studentsRes?.data?.studentsData || [];
 
   const { data, isLoading } = useQuery({
@@ -84,10 +92,13 @@ export default function Certificates() {
   const certificates: CertificateItem[] = Array.isArray(data) ? data : [];
   const filtered = certificates.filter((cert) => {
     const name = cert.student?.user?.name || cert.user?.name || "";
-    const certTitle = cert.title || cert.courseName || "";
+    const certTitle = isAr
+      ? cert.title_ar || cert.title_en || cert.track_ar || cert.track_en || cert.title || cert.courseName || ""
+      : cert.title_en || cert.title_ar || cert.track_en || cert.track_ar || cert.title || cert.courseName || "";
     return (
       name.toLowerCase().includes(search.toLowerCase()) ||
-      certTitle.toLowerCase().includes(search.toLowerCase())
+      certTitle.toLowerCase().includes(search.toLowerCase()) ||
+      cert.certificateNumber?.toLowerCase().includes(search.toLowerCase())
     );
   });
 
@@ -146,12 +157,20 @@ export default function Certificates() {
                 {filtered.map((cert) => {
                   const isRevoked = cert.status?.toLowerCase() === "revoked" || Boolean(cert.revokedAt);
                   const studentName = cert.student?.user?.name || cert.user?.name || "—";
+                  const certificateTitle = isAr
+                    ? cert.title_ar || cert.title_en || cert.track_ar || cert.track_en || cert.title || cert.courseName || "—"
+                    : cert.title_en || cert.title_ar || cert.track_en || cert.track_ar || cert.title || cert.courseName || "—";
                   return (
                     <tr key={cert.id} className="hover:bg-gray-50">
                       <td className="px-4 py-3 font-medium text-gray-900">{studentName}</td>
-                      <td className="px-4 py-3 text-gray-700">{cert.title || cert.courseName || "—"}</td>
+                      <td className="px-4 py-3 text-gray-700">
+                        <div>{certificateTitle}</div>
+                        {cert.certificateNumber && (
+                          <div className="mt-1 text-xs text-gray-400" dir="ltr">{cert.certificateNumber}</div>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-gray-500">
-                        {new Date(cert.createdAt).toLocaleDateString(isAr ? "ar-EG" : "en-US")}
+                        {new Date(cert.issueDate || cert.createdAt).toLocaleDateString(isAr ? "ar-EG" : "en-US")}
                       </td>
                       <td className="px-4 py-3">
                         <span

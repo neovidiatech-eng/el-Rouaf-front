@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useQueries } from "@tanstack/react-query";
 import { Search, Plus, Eye, Trash2, Edit, RefreshCw, UserCheck } from "lucide-react";
 import Pagination from "../../../components/ui/Pagination";
 import { useTranslation } from "react-i18next";
@@ -25,6 +26,7 @@ import { useSubjects } from "../hooks/useSubjects";
 import { Subject } from "../../../types/subject";
 import { Tooltip } from "antd";
 import { useSearchParams } from "react-router-dom";
+import api from "../../../lib/axios";
 
 export default function Sessions() {
   const { t, i18n } = useTranslation();
@@ -262,6 +264,18 @@ export default function Sessions() {
     return (!from || sessionDate >= from) && (!to || sessionDate <= to);
   });
 
+  const attendanceStatusQueries = useQueries({
+    queries: displaySchedules.map((session) => ({
+      queryKey: ["schedule-attendance-status", session.id],
+      queryFn: async () => {
+        const response = await api.get(`/schedules/${session.id}/attendance`);
+        return response.data?.data?.sessionStatus ?? response.data?.sessionStatus;
+      },
+      enabled: Boolean(session.id),
+      staleTime: 60_000,
+    })),
+  });
+
   useEffect(() => {
     setCurrentPage(1);
   }, [debouncedSearch, fromDate, toDate, selectedFilter]);
@@ -491,13 +505,22 @@ export default function Sessions() {
                   {t("duration")}
                 </th>
 
+                 <th className="px-6 py-4 text-right text-sm font-semibold text-gray-700">
+                  {t("status")}
+                </th>
+
+
                 <th className="px-6 py-4 text-right text-sm font-semibold text-gray-700">
                   {t("actions")}
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {displaySchedules.map((session) => (
+              {displaySchedules.map((session, index) => {
+                const sessionStatus = String(
+                  attendanceStatusQueries[index]?.data || session.status || "",
+                );
+                return (
                 <tr
                   key={session.id}
                   className="hover:bg-gray-50 transition-colors"
@@ -624,22 +647,22 @@ export default function Sessions() {
                     {calculateDuration(session.start_time, session.end_time)}{" "}
                     {t("minutes")}
                   </td>
-                  {/* <td className="px-6 py-4 text-right">
+                  <td className="px-6 py-4 text-right">
                     <span
-                      className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${getStatusStyle(session.status)}`}
+                      className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${getStatusStyle(sessionStatus || "")}`}
                     >
-                      {t(session.status?.toLowerCase() || "")}
+                      {sessionStatus ? t(sessionStatus.toLowerCase()) : "-"}
                     </span>
-                  </td> */}
+                  </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2 justify-end">
-                      <button
+                      {/* <button
                         onClick={() => setAttendanceSession(session)}
                         className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
                         title={language === "ar" ? "الحضور" : "Attendance"}
                       >
                         <UserCheck className="w-4 h-4" />
-                      </button>
+                      </button> */}
                       <button
                         onClick={() => {
                           const grouped = scheduleData.filter((s: Schedule) => {
@@ -691,7 +714,8 @@ export default function Sessions() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { HelpCircle, Plus, FolderPlus, Pencil, Trash2 } from "lucide-react";
+import { HelpCircle, Plus, FolderPlus, Pencil, Power, PowerOff } from "lucide-react";
 import { message } from "antd";
 import api from "../../../lib/axios";
 import { useLanguage } from "../../../contexts/LanguageContext";
@@ -8,20 +8,25 @@ import { TableSkeleton } from "../../../components/ui/CustomSkeleton";
 
 interface QuestionCategory {
   id: string;
-  name: string;
+  name?: string;
+  name_ar?: string;
+  name_en?: string;
   order?: number;
   isActive?: boolean;
+  active?: boolean;
 }
 
 interface QuestionItem {
   id: string;
   text: string;
   options: string[];
-  correctAnswer: string | number;
+  correctIndex?: number;
+  correctAnswer?: string | number;
   categoryId: string;
   category?: QuestionCategory;
   order?: number;
   isActive?: boolean;
+  active?: boolean;
 }
 
 export default function QuestionBank() {
@@ -64,7 +69,7 @@ export default function QuestionBank() {
   });
 
   const saveCatMutation = useMutation({
-    mutationFn: async (payload: { id?: string; name: string; order: number; isActive?: boolean }) => {
+    mutationFn: async (payload: { id?: string; name: string; order: number; active?: boolean }) => {
       if (payload.id) {
         return (await api.patch(`/questions/categories/${payload.id}`, payload)).data;
       }
@@ -83,12 +88,24 @@ export default function QuestionBank() {
     },
   });
 
+  const toggleCategoryMutation = useMutation({
+    mutationFn: async ({ id, active }: { id: string; active: boolean }) =>
+      (await api.patch(`/questions/categories/${id}`, { active })).data,
+    onSuccess: () => {
+      message.success(tx("تم تحديث حالة القسم", "Category status updated"));
+      queryClient.invalidateQueries({ queryKey: ["question-categories"] });
+    },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message || tx("فشل تحديث حالة القسم", "Failed to update category status"));
+    },
+  });
+
   const saveQMutation = useMutation({
     mutationFn: async (payload: {
       id?: string;
       text: string;
       options: string[];
-      correctAnswer: number;
+      correctIndex: number;
       categoryId: string;
       order: number;
     }) => {
@@ -109,19 +126,30 @@ export default function QuestionBank() {
     },
   });
 
-  const deleteQMutation = useMutation({
-    mutationFn: async (id: string) => (await api.delete(`/questions/${id}`)).data,
+  const toggleQuestionMutation = useMutation({
+    mutationFn: async ({ id, active }: { id: string; active: boolean }) =>
+      (await api.patch(`/questions/${id}`, { active })).data,
     onSuccess: () => {
-      message.success(tx("تم حذف السؤال", "Question deleted"));
+      message.success(tx("تم تحديث حالة السؤال", "Question status updated"));
       queryClient.invalidateQueries({ queryKey: ["questions-bank"] });
     },
     onError: (err: any) => {
-      message.error(err?.response?.data?.message || tx("فشل حذف السؤال", "Failed to delete question"));
+      message.error(err?.response?.data?.message || tx("فشل تحديث حالة السؤال", "Failed to update question status"));
     },
   });
 
   const categories: QuestionCategory[] = Array.isArray(catsData) ? catsData : [];
   const questions: QuestionItem[] = Array.isArray(questionsData) ? questionsData : [];
+  const categoryLabel = (category?: QuestionCategory) =>
+    isAr
+      ? category?.name_ar || category?.name || category?.name_en || ""
+      : category?.name_en || category?.name || category?.name_ar || "";
+  const isCategoryActive = (category: QuestionCategory) => category.active ?? category.isActive ?? true;
+  const isQuestionActive = (question: QuestionItem) => question.active ?? question.isActive ?? true;
+  const activeCategories = categories.filter(isCategoryActive);
+  const selectableCategories = categories.filter(
+    (category) => isCategoryActive(category) || category.id === editingQ?.categoryId,
+  );
 
   const openAddQuestion = () => {
     setEditingQ(null);
@@ -130,7 +158,7 @@ export default function QuestionBank() {
     setOpt2("");
     setOpt3("");
     setCorrectIdx(0);
-    setSelectedCatId(categories[0]?.id || "");
+    setSelectedCatId(activeCategories[0]?.id || "");
     setQOrder(String(questions.length + 1));
     setShowQModal(true);
   };
@@ -141,7 +169,7 @@ export default function QuestionBank() {
     setOpt1(q.options?.[0] || "");
     setOpt2(q.options?.[1] || "");
     setOpt3(q.options?.[2] || "");
-    setCorrectIdx(Number(q.correctAnswer) || 0);
+    setCorrectIdx(Number(q.correctIndex ?? q.correctAnswer) || 0);
     setSelectedCatId(q.categoryId);
     setQOrder(String(q.order ?? 1));
     setShowQModal(true);
@@ -170,7 +198,7 @@ export default function QuestionBank() {
             {tx("إضافة قسم", "Add Category")}
           </button>
           <button
-            disabled={categories.length === 0}
+            disabled={activeCategories.length === 0}
             onClick={openAddQuestion}
             className="flex items-center gap-2 px-5 py-2.5 btn-primary text-white rounded-xl font-medium text-sm disabled:opacity-50"
           >
@@ -195,20 +223,31 @@ export default function QuestionBank() {
             {categories.map((cat) => (
               <div
                 key={cat.id}
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-xl text-sm"
+                className={`inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-xl text-sm ${isCategoryActive(cat) ? "" : "opacity-60"}`}
               >
-                <span className="font-medium text-gray-800">{cat.name}</span>
+                <span className="font-medium text-gray-800">{categoryLabel(cat)}</span>
                 <span className="text-xs text-gray-400">#{cat.order ?? 0}</span>
+                {!isCategoryActive(cat) && (
+                  <span className="text-[10px] text-gray-500">{tx("متوقف", "Inactive")}</span>
+                )}
                 <button
                   onClick={() => {
                     setEditingCat(cat);
-                    setCatName(cat.name);
+                    setCatName(categoryLabel(cat));
                     setCatOrder(String(cat.order ?? 1));
                     setShowCatModal(true);
                   }}
                   className="text-gray-400 hover:text-primary"
                 >
                   <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => toggleCategoryMutation.mutate({ id: cat.id, active: !isCategoryActive(cat) })}
+                  disabled={toggleCategoryMutation.isPending}
+                  title={isCategoryActive(cat) ? tx("إيقاف القسم", "Deactivate category") : tx("تفعيل القسم", "Activate category")}
+                  className="text-gray-400 hover:text-primary disabled:opacity-50"
+                >
+                  {isCategoryActive(cat) ? <PowerOff className="w-3.5 h-3.5" /> : <Power className="w-3.5 h-3.5" />}
                 </button>
               </div>
             ))}
@@ -236,12 +275,17 @@ export default function QuestionBank() {
                   <tbody className="divide-y divide-gray-100">
                     {questions.map((q) => {
                       const cat = categories.find((c) => c.id === q.categoryId) || q.category;
-                      const correctOpt = q.options?.[Number(q.correctAnswer)] ?? q.correctAnswer;
+                      const correctIndex = Number(q.correctIndex ?? q.correctAnswer);
+                      const correctOpt = q.options?.[correctIndex] ?? q.correctAnswer ?? "—";
+                      const active = isQuestionActive(q);
                       return (
-                        <tr key={q.id} className="hover:bg-gray-50">
+                        <tr key={q.id} className={`hover:bg-gray-50 ${active ? "" : "opacity-60"}`}>
                           <td className="px-4 py-3 text-gray-400 font-mono text-xs">{q.order ?? "—"}</td>
-                          <td className="px-4 py-3 font-medium text-gray-900">{q.text}</td>
-                          <td className="px-4 py-3 text-gray-600">{cat?.name || "—"}</td>
+                          <td className="px-4 py-3 font-medium text-gray-900">
+                            {q.text}
+                            {!active && <span className="ms-2 text-xs text-gray-500">{tx("متوقف", "Inactive")}</span>}
+                          </td>
+                          <td className="px-4 py-3 text-gray-600">{categoryLabel(cat) || "—"}</td>
                           <td className="px-4 py-3 text-green-700 font-medium">{String(correctOpt)}</td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2">
@@ -249,10 +293,12 @@ export default function QuestionBank() {
                                 <Pencil className="w-4 h-4" />
                               </button>
                               <button
-                                onClick={() => deleteQMutation.mutate(q.id)}
-                                className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                                onClick={() => toggleQuestionMutation.mutate({ id: q.id, active: !active })}
+                                disabled={toggleQuestionMutation.isPending}
+                                title={active ? tx("إيقاف السؤال", "Deactivate question") : tx("تفعيل السؤال", "Activate question")}
+                                className="p-1.5 text-gray-500 hover:bg-gray-100 rounded-lg disabled:opacity-50"
                               >
-                                <Trash2 className="w-4 h-4" />
+                                {active ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
                               </button>
                             </div>
                           </td>
@@ -322,9 +368,9 @@ export default function QuestionBank() {
                 onChange={(e) => setSelectedCatId(e.target.value)}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm"
               >
-                {categories.map((c) => (
+                {selectableCategories.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {categoryLabel(c)}
                   </option>
                 ))}
               </select>
@@ -374,7 +420,7 @@ export default function QuestionBank() {
                     id: editingQ?.id,
                     text: qText.trim(),
                     options: [opt1.trim(), opt2.trim(), opt3.trim()],
-                    correctAnswer: correctIdx,
+                    correctIndex: correctIdx,
                     categoryId: selectedCatId,
                     order: Number(qOrder) || 1,
                   })

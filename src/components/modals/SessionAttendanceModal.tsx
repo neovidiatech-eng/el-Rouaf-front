@@ -41,6 +41,7 @@ export default function SessionAttendanceModal({
     onSuccess: () => {
       message.success(tx("تم تحديث الحضور بنجاح", "Attendance updated successfully"));
       queryClient.invalidateQueries({ queryKey: ["schedule-attendance", sessionId] });
+      queryClient.invalidateQueries({ queryKey: ["schedule-attendance-status", sessionId] });
       setNotes("");
     },
     onError: (err: any) => {
@@ -52,6 +53,8 @@ export default function SessionAttendanceModal({
 
   const records: any[] = Array.isArray(data)
     ? data
+    : Array.isArray(data?.students)
+    ? data.students
     : Array.isArray(data?.attendances)
     ? data.attendances
     : Array.isArray(data?.records)
@@ -79,23 +82,76 @@ export default function SessionAttendanceModal({
           <div className="py-10 flex justify-center">
             <Loader2 className="w-6 h-6 animate-spin text-primary" />
           </div>
-        ) : records.length === 0 ? (
-          <div className="py-8 text-center text-gray-500 text-sm">
-            {tx("لا توجد سجلات حضور مسجلة لهذه الجلسة بعد", "No attendance records found for this session yet")}
-          </div>
         ) : (
-          <div className="space-y-3">
-            {records.map((rec: any, idx: number) => {
-              const studentName = rec.student?.user?.name || rec.studentName || rec.user?.name || tx("طالب", "Student");
-              const status = rec.status || (rec.attended ? "present" : "absent");
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-4 rounded-xl bg-gray-50 border border-gray-200">
+                <p className="text-xs text-gray-500">{tx("حالة الجلسة", "Session Status")}</p>
+                <p className="mt-1 font-semibold text-gray-900">{data?.sessionStatus || "-"}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-gray-50 border border-gray-200">
+                <p className="text-xs text-gray-500">{tx("المادة", "Subject")}</p>
+                <p className="mt-1 font-semibold text-gray-900">{data?.subject || "-"}</p>
+                <p className="mt-1 text-xs text-gray-500">
+                  {data?.isGroup ? tx("جلسة جماعية", "Group session") : tx("جلسة فردية", "Individual session")}
+                </p>
+              </div>
+              <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 sm:col-span-2">
+                <p className="text-xs text-gray-500">{tx("المعلم", "Teacher")}</p>
+                <p className="mt-1 font-semibold text-gray-900">{data?.teacher?.name || "-"}</p>
+                <p className="mt-1 text-xs text-gray-500">
+                  {tx("الحضور", "Attendance")}: {data?.teacher?.isCompleted ? tx("مكتمل", "Completed") : tx("غير مكتمل", "Not completed")}
+                  {typeof data?.teacher?.isLate === "boolean" && ` · ${data.teacher.isLate ? tx("متأخر", "Late") : tx("في الموعد", "On time")}`}
+                  {typeof data?.teacher?.durationMinutes === "number" && ` · ${data.teacher.durationMinutes.toFixed(1)} ${tx("دقيقة", "min")}`}
+                </p>
+                {(data?.teacher?.joinTime || data?.teacher?.leaveTime) && (
+                  <p className="mt-1 text-xs text-gray-500" dir="ltr">
+                    {data?.teacher?.joinTime ? new Date(data.teacher.joinTime).toLocaleString(isAr ? "ar-EG" : "en-US") : "-"}
+                    {" — "}
+                    {data?.teacher?.leaveTime ? new Date(data.teacher.leaveTime).toLocaleString(isAr ? "ar-EG" : "en-US") : "-"}
+                  </p>
+                )}
+              </div>
+              {(data?.startTime || data?.endTime) && (
+                <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 sm:col-span-2">
+                  <p className="text-xs text-gray-500">{tx("موعد الجلسة", "Session Time")}</p>
+                  <p className="mt-1 text-sm font-medium text-gray-900" dir="ltr">
+                    {data?.startTime ? new Date(data.startTime).toLocaleString(isAr ? "ar-EG" : "en-US") : "-"}
+                    {" — "}
+                    {data?.endTime ? new Date(data.endTime).toLocaleString(isAr ? "ar-EG" : "en-US") : "-"}
+                  </p>
+                </div>
+              )}
+            </div>
+            {data?.attendanceLastChanged && (
+              <p className="text-xs text-gray-500">
+                {tx("آخر تعديل للحضور", "Attendance last changed")}: {data.attendanceLastChanged.changedByName || "-"}
+                {data.attendanceLastChanged.changedAt && ` · ${new Date(data.attendanceLastChanged.changedAt).toLocaleString(isAr ? "ar-EG" : "en-US")}`}
+              </p>
+            )}
+
+            {records.length === 0 ? (
+              <div className="py-6 text-center text-gray-500 text-sm">
+                {tx("لا توجد سجلات حضور للطلاب", "No student attendance records found")}
+              </div>
+            ) : records.map((rec: any, idx: number) => {
+              const studentName = rec.name || rec.student?.user?.name || rec.studentName || rec.user?.name || tx("طالب", "Student");
+              const status = rec.attendanceStatus || rec.status || ((rec.isAttended ?? rec.attended) ? "attended" : "absent");
               return (
                 <div key={rec.id || rec.studentId || idx} className="p-4 border border-gray-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <p className="font-semibold text-gray-900">{studentName}</p>
                     <p className="text-xs text-gray-500 mt-0.5">
                       {tx("الحالة", "Status")}: <span className="font-medium">{status}</span>
-                      {rec.source ? ` · ${tx("المصدر", "Source")}: ${rec.source}` : ""}
+                      {typeof rec.durationMinutes === "number" && ` · ${rec.durationMinutes.toFixed(1)} ${tx("دقيقة", "min")}`}
                     </p>
+                    {(rec.joinTime || rec.leaveTime) && (
+                      <p className="text-xs text-gray-500 mt-1" dir="ltr">
+                        {rec.joinTime ? new Date(rec.joinTime).toLocaleString(isAr ? "ar-EG" : "en-US") : "-"}
+                        {" — "}
+                        {rec.leaveTime ? new Date(rec.leaveTime).toLocaleString(isAr ? "ar-EG" : "en-US") : "-"}
+                      </p>
+                    )}
                     {(rec.correctedBy || rec.correctedAt) && (
                       <p className="text-xs text-amber-700 mt-1">
                         {tx("صحّحه", "Corrected by")}: {rec.correctedBy?.name || rec.correctedBy || "Admin"}

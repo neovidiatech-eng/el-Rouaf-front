@@ -6,9 +6,16 @@ import { useLanguage } from "../../../contexts/LanguageContext";
 import { TableSkeleton } from "../../../components/ui/CustomSkeleton";
 
 interface ConversationItem {
-  id: string;
+  id?: string;
+  conversationId?: string;
+  _id?: string;
   participants?: { id: string; name?: string; email?: string; role?: string }[];
-  lastMessage?: { content?: string; text?: string; createdAt?: string };
+  otherParty?: {
+    teacher?: { id: string; name?: string; email?: string; image?: string | null };
+    student?: { id: string; name?: string; email?: string; image?: string | null };
+  };
+  lastMessage?: string | { content?: string; text?: string; createdAt?: string };
+  lastMessageAt?: string;
   updatedAt?: string;
 }
 
@@ -41,7 +48,14 @@ export default function ChatMonitor() {
 
   const conversations: ConversationItem[] = Array.isArray(data) ? data : [];
   const filtered = conversations.filter((conv) => {
-    const names = (conv.participants || []).map((p) => p.name || p.email || "").join(" ").toLowerCase();
+    const names = [
+      conv.otherParty?.student,
+      conv.otherParty?.teacher,
+      ...(Array.isArray(conv.participants) ? conv.participants : []),
+    ]
+      .map((participant) => participant?.name || participant?.email || "")
+      .join(" ")
+      .toLowerCase();
     return names.includes(search.toLowerCase());
   });
   const messagesList: any[] = Array.isArray(messagesData) ? messagesData : [];
@@ -77,19 +91,32 @@ export default function ChatMonitor() {
             </div>
           ) : (
             <div className="divide-y divide-gray-100 max-h-[520px] overflow-y-auto">
-              {filtered.map((conv) => {
-                const participantsLabel = (conv.participants || []).map((p) => p.name || p.email).join(" · ") || conv.id.slice(0, 8);
+              {filtered.map((conv, index) => {
+                const conversationId = conv.id || conv.conversationId || conv._id;
+                const participantsLabel = [
+                  conv.otherParty?.student,
+                  conv.otherParty?.teacher,
+                  ...(Array.isArray(conv.participants) ? conv.participants : []),
+                ]
+                  .map((participant) => participant?.name || participant?.email)
+                  .filter(Boolean)
+                  .filter((name, nameIndex, names) => names.indexOf(name) === nameIndex)
+                  .join(" · ") || (conversationId ? conversationId.slice(0, 8) : tx("محادثة بدون معرّف", "Conversation without ID"));
+                const lastMessage = typeof conv.lastMessage === "string"
+                  ? conv.lastMessage
+                  : conv.lastMessage?.content || conv.lastMessage?.text || "—";
                 return (
                   <button
-                    key={conv.id}
-                    onClick={() => setSelectedConvId(conv.id)}
+                    key={conversationId || `${participantsLabel}-${index}`}
+                    disabled={!conversationId}
+                    onClick={() => conversationId && setSelectedConvId(conversationId)}
                     className={`w-full text-start p-3 rounded-xl transition-colors ${
-                      selectedConvId === conv.id ? "bg-primary/10 text-primary" : "hover:bg-gray-50"
+                      selectedConvId === conversationId ? "bg-primary/10 text-primary" : "hover:bg-gray-50"
                     }`}
                   >
                     <p className="font-medium text-sm text-gray-900 truncate">{participantsLabel}</p>
                     <p className="text-xs text-gray-400 truncate mt-1">
-                      {conv.lastMessage?.content || conv.lastMessage?.text || "—"}
+                      {lastMessage}
                     </p>
                   </button>
                 );

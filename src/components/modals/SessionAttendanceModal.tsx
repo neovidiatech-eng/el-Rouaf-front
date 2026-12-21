@@ -22,7 +22,6 @@ export default function SessionAttendanceModal({
   const isAr = language === "ar";
   const tx = (ar: string, en: string) => (isAr ? ar : en);
   const queryClient = useQueryClient();
-  const [notes, setNotes] = useState("");
 
   const { data, isLoading } = useQuery({
     queryKey: ["schedule-attendance", sessionId],
@@ -34,7 +33,7 @@ export default function SessionAttendanceModal({
   });
 
   const patchMutation = useMutation({
-    mutationFn: async (payload: { studentId?: string; status: string; notes?: string }) => {
+    mutationFn: async (payload: { studentId: string; attended: boolean }) => {
       const res = await api.patch(`/schedules/${sessionId}/attendance`, payload);
       return res.data;
     },
@@ -42,7 +41,6 @@ export default function SessionAttendanceModal({
       message.success(tx("تم تحديث الحضور بنجاح", "Attendance updated successfully"));
       queryClient.invalidateQueries({ queryKey: ["schedule-attendance", sessionId] });
       queryClient.invalidateQueries({ queryKey: ["schedule-attendance-status", sessionId] });
-      setNotes("");
     },
     onError: (err: any) => {
       message.error(err?.response?.data?.message || tx("فشل تحديث الحضور", "Failed to update attendance"));
@@ -161,12 +159,11 @@ export default function SessionAttendanceModal({
                   </div>
                   <div className="flex items-center gap-2">
                     <button
-                      disabled={patchMutation.isPending}
+                      disabled={patchMutation.isPending || !(rec.studentId || rec.student?.id)}
                       onClick={() =>
                         patchMutation.mutate({
-                          studentId: rec.studentId || rec.student?.id,
-                          status: "present",
-                          notes: notes.trim() || undefined,
+                          studentId: rec.studentId || rec.student.id,
+                          attended: true,
                         })
                       }
                       className="px-3 py-1.5 text-xs font-medium bg-green-50 text-green-700 hover:bg-green-100 rounded-lg"
@@ -174,12 +171,11 @@ export default function SessionAttendanceModal({
                       {tx("حاضر", "Present")}
                     </button>
                     <button
-                      disabled={patchMutation.isPending}
+                      disabled={patchMutation.isPending || !(rec.studentId || rec.student?.id)}
                       onClick={() =>
                         patchMutation.mutate({
-                          studentId: rec.studentId || rec.student?.id,
-                          status: "absent",
-                          notes: notes.trim() || undefined,
+                          studentId: rec.studentId || rec.student.id,
+                          attended: false,
                         })
                       }
                       className="px-3 py-1.5 text-xs font-medium bg-red-50 text-red-700 hover:bg-red-100 rounded-lg"
@@ -193,16 +189,6 @@ export default function SessionAttendanceModal({
           </div>
         )}
 
-        <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">{tx("ملاحظة التصحيح (اختياري)", "Correction note (optional)")}</label>
-          <input
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder={tx("سبب تصحيح الحضور...", "Reason for correction...")}
-            className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm"
-          />
-        </div>
       </div>
     </div>
   );

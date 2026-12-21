@@ -25,6 +25,7 @@ export default function StudentQuickActionsModal({
   const queryClient = useQueryClient();
 
   const [sessionsCount, setSessionsCount] = useState(String(student?.sessions_remaining ?? student?.sessions ?? ""));
+  const [sessionsReason, setSessionsReason] = useState("");
   const [teacherId, setTeacherId] = useState(student?.teacherId || "");
   const [planId, setPlanId] = useState(student?.planId || "");
 
@@ -37,10 +38,12 @@ export default function StudentQuickActionsModal({
   const invalidateStudents = () => queryClient.invalidateQueries({ queryKey: ["students"] });
 
   const sessionsMutation = useMutation({
-    mutationFn: async (sessions: number) => (await api.patch(`/students/${student.id}/sessions`, { sessions })).data,
+    mutationFn: async (payload: { sessionsRemaining: number; reason: string }) =>
+      (await api.patch(`/students/${student.id}/sessions`, payload)).data,
     onSuccess: () => {
       message.success(tx("تم تحديث عدد الحصص", "Sessions updated"));
       invalidateStudents();
+      setSessionsReason("");
     },
     onError: (err: any) => message.error(err?.response?.data?.message || tx("فشل التحديث", "Update failed")),
   });
@@ -87,19 +90,27 @@ export default function StudentQuickActionsModal({
             <input
               type="number"
               min="0"
+              step="1"
               value={sessionsCount}
               onChange={(e) => setSessionsCount(e.target.value)}
               className="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm"
               dir="ltr"
             />
             <button
-              disabled={sessionsMutation.isPending || sessionsCount === ""}
-              onClick={() => sessionsMutation.mutate(Number(sessionsCount))}
+              disabled={sessionsMutation.isPending || sessionsCount === "" || !sessionsReason.trim()}
+              onClick={() => sessionsMutation.mutate({ sessionsRemaining: Number(sessionsCount), reason: sessionsReason.trim() })}
               className="px-4 py-2 btn-primary text-white rounded-xl text-sm disabled:opacity-50"
             >
-              {tx("حفظ الحصص", "Save")}
+              {sessionsMutation.isPending ? tx("جاري الحفظ...", "Saving...") : tx("حفظ الحصص", "Save")}
             </button>
           </div>
+          <input
+            type="text"
+            value={sessionsReason}
+            onChange={(e) => setSessionsReason(e.target.value)}
+            placeholder={tx("سبب تعديل عدد الحصص", "Reason for changing sessions")}
+            className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm"
+          />
         </div>
 
         {/* Assign teacher */}

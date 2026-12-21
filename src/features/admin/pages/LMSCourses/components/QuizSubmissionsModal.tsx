@@ -16,6 +16,12 @@ const studentName = (submission: QuizSubmission) =>
   submission.student?.name ?? submission.user?.name ?? submission.student?.email ?? submission.user?.email ?? submission.id.slice(0, 8);
 
 const formatDate = (value?: string) => (value ? new Date(value).toLocaleString() : "");
+const submissionScore = (submission: QuizSubmission) =>
+  submission.earnedMarks != null && submission.totalMarks != null
+    ? `${submission.earnedMarks}/${submission.totalMarks}${submission.percentage != null ? ` (${submission.percentage}%)` : ""}`
+    : submission.percentage != null
+      ? `${submission.percentage}%`
+      : (submission.score ?? "—");
 
 export default function QuizSubmissionsModal({ quizId, quizTitle, onClose }: Props) {
   const { tx, isAr } = useTx();
@@ -51,7 +57,7 @@ export default function QuizSubmissionsModal({ quizId, quizTitle, onClose }: Pro
             {submissions.map((submission) => (
               <tr key={submission.id}>
                 <td className="px-3 py-2">{studentName(submission)}</td>
-                <td className="px-3 py-2">{submission.score ?? "—"}</td>
+                <td className="px-3 py-2">{submissionScore(submission)}</td>
                 <td className="px-3 py-2">{submission.status ?? (submission.passed ? tx("ناجح", "Passed") : "")}</td>
                 <td className="px-3 py-2 text-gray-500">{formatDate(submission.submittedAt ?? submission.createdAt)}</td>
                 <td className="px-3 py-2 text-end">
@@ -89,6 +95,10 @@ function SubmissionDetails({ quizId, submissionId }: { quizId: string; submissio
 
   const answers = submission.answers ?? [];
   const writtenAnswers = answers.filter((answer) => answer.question?.type === "WRITTEN" || answer.writtenAnswer);
+  const resultSummary =
+    submission.earnedMarks != null && submission.totalMarks != null
+      ? `${submission.earnedMarks}/${submission.totalMarks}${submission.percentage != null ? ` (${submission.percentage}%)` : ""}`
+      : submissionScore(submission);
 
   const save = () => {
     const payload = Object.entries(grades)
@@ -103,11 +113,18 @@ function SubmissionDetails({ quizId, submissionId }: { quizId: string; submissio
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between text-sm">
-        <span className="font-semibold text-gray-800">{studentName(submission)}</span>
-        <span className="text-gray-500">
-          {tx("الدرجة", "Score")}: {submission.score ?? "—"}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div>
+          <p className="font-semibold text-gray-800">{studentName(submission)}</p>
+          {submission.student?.email && <p className="text-xs text-gray-500">{submission.student.email}</p>}
+        </div>
+        <div className="text-end text-gray-500">
+          <p>{tx("الدرجة", "Score")}: {resultSummary}</p>
+          {submission.correctCount != null && submission.totalQuestions != null && (
+            <p className="text-xs">{tx("الإجابات الصحيحة", "Correct answers")}: {submission.correctCount}/{submission.totalQuestions}</p>
+          )}
+          {submission.status && <p className="text-xs">{submission.status}</p>}
+        </div>
       </div>
       {answers.map((answer, index) => {
         const isWritten = answer.question?.type === "WRITTEN" || Boolean(answer.writtenAnswer);
@@ -117,9 +134,15 @@ function SubmissionDetails({ quizId, submissionId }: { quizId: string; submissio
             <p className="font-medium text-gray-800">
               {index + 1}. {answer.question?.text ?? answer.questionId}
             </p>
+            {answer.question?.marks != null && <p className="text-xs text-gray-400">{tx("الدرجة", "Marks")}: {answer.question.marks}</p>}
             <p className="text-gray-600 bg-gray-50 rounded-lg p-2 whitespace-pre-wrap">
               {answer.writtenAnswer ?? answer.selectedOption?.text ?? answer.selectedOptionId ?? "—"}
             </p>
+            {!isWritten && answer.isCorrect === false && (
+              <p className="text-xs text-green-700">
+                {tx("الإجابة الصحيحة", "Correct answer")}: {answer.question?.options?.find((option) => option.isCorrect)?.text ?? "—"}
+              </p>
+            )}
             {isWritten ? (
               <div className="space-y-2">
                 <div className="flex gap-2">

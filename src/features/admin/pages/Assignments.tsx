@@ -50,7 +50,8 @@ export default function Assignments() {
     },
   };
 
-  const assignments = assignmentsData?.data?.items || [];
+  const rawData: any = assignmentsData?.data;
+  const assignments: Homework[] = Array.isArray(rawData) ? rawData : rawData?.items || [];
 
   const filteredAssignments = useMemo(() => {
     return assignments.filter((assignment: Homework) => {
@@ -100,7 +101,7 @@ export default function Assignments() {
     });
   }, [assignments, searchTerm, filters]);
 
-  const pagination = assignmentsData?.data?.pagination;
+  const pagination = !Array.isArray(rawData) ? rawData?.pagination : undefined;
 
   const totalPages = pagination?.totalPages || 1;
 

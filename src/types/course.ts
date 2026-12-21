@@ -285,13 +285,19 @@ export interface UpdateQuestionPayload {
   correctOptionId?: string;
 }
 
-// Submission shape is not documented; fields are read defensively in the UI.
+export interface QuizSubmissionOption {
+  id: string;
+  text?: string;
+  isCorrect?: boolean;
+  order?: number;
+}
+
 export interface QuizSubmissionAnswer {
   id: string;
   questionId: string;
-  question?: { text?: string; type?: QuestionType };
+  question?: { text?: string; type?: QuestionType; marks?: number; options?: QuizSubmissionOption[] };
   selectedOptionId?: string | null;
-  selectedOption?: { text?: string } | null;
+  selectedOption?: { id?: string; text?: string; isCorrect?: boolean } | null;
   writtenAnswer?: string | null;
   isCorrect?: boolean | null;
   feedback?: string | null;
@@ -299,11 +305,19 @@ export interface QuizSubmissionAnswer {
 
 export interface QuizSubmission {
   id: string;
+  quizId?: string;
+  studentId?: string;
   score?: number | null;
+  totalQuestions?: number;
+  correctCount?: number;
+  earnedMarks?: number;
+  totalMarks?: number;
+  percentage?: number;
   status?: string;
   passed?: boolean | null;
   createdAt?: string;
   submittedAt?: string;
+  gradedAt?: string | null;
   student?: { id: string; name?: string; email?: string };
   user?: { id: string; name?: string; email?: string };
   answers?: QuizSubmissionAnswer[];

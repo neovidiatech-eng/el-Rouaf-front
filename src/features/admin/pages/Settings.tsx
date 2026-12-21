@@ -115,9 +115,9 @@ export default function SettingsPage() {
   const [walletNumber, setWalletNumber] = useState('');
   const [instapayNumber, setInstapayNumber] = useState('');
   const [courseCommission, setCourseCommission] = useState('');
-  const [bookingLeadHours, setBookingLeadHours] = useState('');
-  const [sessionBufferMinutes, setSessionBufferMinutes] = useState('');
-  const [cancellationLeadHours, setCancellationLeadHours] = useState('');
+  const [bookingLeadTimeMinutes, setBookingLeadTimeMinutes] = useState('');
+  const [bookingBufferMinutes, setBookingBufferMinutes] = useState('');
+  const [bookingCancelDeadlineHours, setBookingCancelDeadlineHours] = useState('');
   const [isPatchingExtra, setIsPatchingExtra] = useState(false);
 
   const {
@@ -132,11 +132,19 @@ export default function SettingsPage() {
     if (raw.paidSessionCount !== undefined) setPaidSessionCount(String(raw.paidSessionCount));
     if (raw.studentCanJoin !== undefined) setStudentCanJoin(Boolean(raw.studentCanJoin));
     if (raw.walletNumber !== undefined) setWalletNumber(String(raw.walletNumber ?? ''));
-    if (raw.instapayNumber !== undefined) setInstapayNumber(String(raw.instapayNumber ?? ''));
-    if (raw.courseCommissionPercentage !== undefined) setCourseCommission(String(raw.courseCommissionPercentage ?? ''));
-    if (raw.bookingLeadTimeHours !== undefined) setBookingLeadHours(String(raw.bookingLeadTimeHours ?? ''));
-    if (raw.sessionBufferMinutes !== undefined) setSessionBufferMinutes(String(raw.sessionBufferMinutes ?? ''));
-    if (raw.cancellationLeadTimeHours !== undefined) setCancellationLeadHours(String(raw.cancellationLeadTimeHours ?? ''));
+    if (raw.instaPayNumber !== undefined || raw.instapayNumber !== undefined) {
+      setInstapayNumber(String(raw.instaPayNumber ?? raw.instapayNumber ?? ''));
+    }
+    if (raw.courseCommissionPercent !== undefined || raw.courseCommissionPercentage !== undefined) {
+      setCourseCommission(String(raw.courseCommissionPercent ?? raw.courseCommissionPercentage ?? ''));
+    }
+    if (raw.bookingLeadTimeMinutes !== undefined) setBookingLeadTimeMinutes(String(raw.bookingLeadTimeMinutes ?? ''));
+    if (raw.bookingBufferMinutes !== undefined || raw.sessionBufferMinutes !== undefined) {
+      setBookingBufferMinutes(String(raw.bookingBufferMinutes ?? raw.sessionBufferMinutes ?? ''));
+    }
+    if (raw.bookingCancelDeadlineHours !== undefined || raw.cancellationLeadTimeHours !== undefined) {
+      setBookingCancelDeadlineHours(String(raw.bookingCancelDeadlineHours ?? raw.cancellationLeadTimeHours ?? ''));
+    }
   }, [studentAttendance]);
 
   const handleSaveExtraSettings = async (payload: Record<string, any>) => {
@@ -377,8 +385,8 @@ export default function SettingsPage() {
                 onClick={() =>
                   handleSaveExtraSettings({
                     walletNumber: walletNumber.trim(),
-                    instapayNumber: instapayNumber.trim(),
-                    courseCommissionPercentage: Number(courseCommission) || 0,
+                    instaPayNumber: instapayNumber.trim(),
+                    courseCommissionPercent: Number(courseCommission) || 0,
                   })
                 }
                 disabled={isPatchingExtra}
@@ -399,14 +407,14 @@ export default function SettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 <div>
                   <label className={`block text-sm font-medium text-gray-700 mb-2 ${isRtl ? 'text-right' : 'text-left'}`}>
-                    {isRtl ? 'مهلة الحجز قبل الجلسة (ساعات)' : 'Booking Lead Time (hours)'}
+                    {isRtl ? 'مهلة الحجز قبل الجلسة (دقائق)' : 'Booking Lead Time (minutes)'}
                   </label>
                   <input
                     type="number"
                     min="0"
-                    value={bookingLeadHours}
-                    onChange={(e) => setBookingLeadHours(e.target.value)}
-                    placeholder="24"
+                    value={bookingLeadTimeMinutes}
+                    onChange={(e) => setBookingLeadTimeMinutes(e.target.value)}
+                    placeholder="60"
                     className={inputCls}
                     dir="ltr"
                   />
@@ -418,8 +426,8 @@ export default function SettingsPage() {
                   <input
                     type="number"
                     min="0"
-                    value={sessionBufferMinutes}
-                    onChange={(e) => setSessionBufferMinutes(e.target.value)}
+                    value={bookingBufferMinutes}
+                    onChange={(e) => setBookingBufferMinutes(e.target.value)}
                     placeholder="15"
                     className={inputCls}
                     dir="ltr"
@@ -432,8 +440,8 @@ export default function SettingsPage() {
                   <input
                     type="number"
                     min="0"
-                    value={cancellationLeadHours}
-                    onChange={(e) => setCancellationLeadHours(e.target.value)}
+                    value={bookingCancelDeadlineHours}
+                    onChange={(e) => setBookingCancelDeadlineHours(e.target.value)}
                     placeholder="12"
                     className={inputCls}
                     dir="ltr"
@@ -443,9 +451,9 @@ export default function SettingsPage() {
               <button
                 onClick={() =>
                   handleSaveExtraSettings({
-                    bookingLeadTimeHours: Number(bookingLeadHours) || 0,
-                    sessionBufferMinutes: Number(sessionBufferMinutes) || 0,
-                    cancellationLeadTimeHours: Number(cancellationLeadHours) || 0,
+                    bookingLeadTimeMinutes: Number(bookingLeadTimeMinutes) || 0,
+                    bookingBufferMinutes: Number(bookingBufferMinutes) || 0,
+                    bookingCancelDeadlineHours: Number(bookingCancelDeadlineHours) || 0,
                   })
                 }
                 disabled={isPatchingExtra}

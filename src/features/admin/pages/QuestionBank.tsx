@@ -8,6 +8,7 @@ import { TableSkeleton } from "../../../components/ui/CustomSkeleton";
 
 interface QuestionCategory {
   id: string;
+  slug?: string;
   name?: string;
   name_ar?: string;
   name_en?: string;
@@ -19,7 +20,7 @@ interface QuestionCategory {
 interface QuestionItem {
   id: string;
   text: string;
-  options: string[];
+  options: (string | { id?: string; text?: string; isCorrect?: boolean; order?: number })[];
   correctIndex?: number;
   correctAnswer?: string | number;
   categoryId: string;
@@ -37,8 +38,11 @@ export default function QuestionBank() {
 
   const [showCatModal, setShowCatModal] = useState(false);
   const [editingCat, setEditingCat] = useState<QuestionCategory | null>(null);
-  const [catName, setCatName] = useState("");
+  const [catSlug, setCatSlug] = useState("");
+  const [catNameAr, setCatNameAr] = useState("");
+  const [catNameEn, setCatNameEn] = useState("");
   const [catOrder, setCatOrder] = useState("1");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
   const [showQModal, setShowQModal] = useState(false);
   const [editingQ, setEditingQ] = useState<QuestionItem | null>(null);
@@ -49,6 +53,9 @@ export default function QuestionBank() {
   const [correctIdx, setCorrectIdx] = useState(0);
   const [selectedCatId, setSelectedCatId] = useState("");
   const [qOrder, setQOrder] = useState("1");
+
+  const optionText = (option: QuestionItem["options"][number] | undefined) =>
+    typeof option === "string" ? option : option?.text ?? "";
 
   const { data: catsData, isLoading: catsLoading } = useQuery({
     queryKey: ["question-categories"],
@@ -69,18 +76,21 @@ export default function QuestionBank() {
   });
 
   const saveCatMutation = useMutation({
-    mutationFn: async (payload: { id?: string; name: string; order: number; active?: boolean }) => {
-      if (payload.id) {
-        return (await api.patch(`/questions/categories/${payload.id}`, payload)).data;
+    mutationFn: async (payload: { id?: string; slug: string; name_ar: string; name_en: string; order: number }) => {
+      const { id, ...body } = payload;
+      if (id) {
+        return (await api.patch(`/questions/categories/${id}`, body)).data;
       }
-      return (await api.post("/questions/categories", payload)).data;
+      return (await api.post("/questions/categories", body)).data;
     },
     onSuccess: () => {
       message.success(tx("تم حفظ القسم بنجاح", "Category saved successfully"));
       queryClient.invalidateQueries({ queryKey: ["question-categories"] });
       setShowCatModal(false);
       setEditingCat(null);
-      setCatName("");
+      setCatSlug("");
+      setCatNameAr("");
+      setCatNameEn("");
       setCatOrder("1");
     },
     onError: (err: any) => {
@@ -140,6 +150,9 @@ export default function QuestionBank() {
 
   const categories: QuestionCategory[] = Array.isArray(catsData) ? catsData : [];
   const questions: QuestionItem[] = Array.isArray(questionsData) ? questionsData : [];
+  const displayedQuestions = selectedCategoryId
+    ? questions.filter((question) => (question.categoryId || question.category?.id) === selectedCategoryId)
+    : questions;
   const categoryLabel = (category?: QuestionCategory) =>
     isAr
       ? category?.name_ar || category?.name || category?.name_en || ""
@@ -166,10 +179,12 @@ export default function QuestionBank() {
   const openEditQuestion = (q: QuestionItem) => {
     setEditingQ(q);
     setQText(q.text);
-    setOpt1(q.options?.[0] || "");
-    setOpt2(q.options?.[1] || "");
-    setOpt3(q.options?.[2] || "");
-    setCorrectIdx(Number(q.correctIndex ?? q.correctAnswer) || 0);
+    setOpt1(optionText(q.options?.[0]));
+    setOpt2(optionText(q.options?.[1]));
+    setOpt3(optionText(q.options?.[2]));
+    const correctOptionIndex = q.options?.findIndex((option) => typeof option !== "string" && option.isCorrect);
+    const suppliedCorrectIndex = Number(q.correctIndex ?? q.correctAnswer);
+    setCorrectIdx(correctOptionIndex != null && correctOptionIndex >= 0 ? correctOptionIndex : Number.isInteger(suppliedCorrectIndex) ? suppliedCorrectIndex : 0);
     setSelectedCatId(q.categoryId);
     setQOrder(String(q.order ?? 1));
     setShowQModal(true);
@@ -188,7 +203,9 @@ export default function QuestionBank() {
           <button
             onClick={() => {
               setEditingCat(null);
-              setCatName("");
+              setCatSlug("");
+              setCatNameAr("");
+              setCatNameEn("");
               setCatOrder(String(categories.length + 1));
               setShowCatModal(true);
             }}
@@ -218,22 +235,46 @@ export default function QuestionBank() {
         </div>
       ) : (
         <>
-          {/* Categories bar */}
-          <div className="flex flex-wrap gap-2">
+          {/* Category filter */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedCategoryId(null)}
+              aria-pressed={selectedCategoryId === null}
+              className={`px-3 py-1.5 rounded-xl border text-sm font-medium transition-colors ${
+                selectedCategoryId === null
+                  ? "btn-primary text-white border-transparent"
+                  : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              {tx("كل الأسئلة", "All Questions")} ({questions.length})
+            </button>
             {categories.map((cat) => (
               <div
                 key={cat.id}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-xl text-sm ${isCategoryActive(cat) ? "" : "opacity-60"}`}
+                className={`inline-flex items-center gap-1.5 rounded-xl border transition-colors ${
+                  selectedCategoryId === cat.id
+                    ? "border-primary bg-primary/5 ring-1 ring-primary/20"
+                    : "border-gray-200 bg-white hover:bg-gray-50"
+                } ${isCategoryActive(cat) ? "" : "opacity-60"}`}
               >
-                <span className="font-medium text-gray-800">{categoryLabel(cat)}</span>
-                <span className="text-xs text-gray-400">#{cat.order ?? 0}</span>
-                {!isCategoryActive(cat) && (
-                  <span className="text-[10px] text-gray-500">{tx("متوقف", "Inactive")}</span>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategoryId(cat.id)}
+                  aria-pressed={selectedCategoryId === cat.id}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm"
+                >
+                  <span className="font-medium text-gray-800">{categoryLabel(cat)}</span>
+                  <span className="text-xs text-gray-400">
+                    ({questions.filter((question) => (question.categoryId || question.category?.id) === cat.id).length})
+                  </span>
+                </button>
                 <button
                   onClick={() => {
                     setEditingCat(cat);
-                    setCatName(categoryLabel(cat));
+                    setCatSlug(cat.slug || "");
+                    setCatNameAr(cat.name_ar || cat.name || "");
+                    setCatNameEn(cat.name_en || cat.name || "");
                     setCatOrder(String(cat.order ?? 1));
                     setShowCatModal(true);
                   }}
@@ -256,9 +297,13 @@ export default function QuestionBank() {
           <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
             {qLoading ? (
               <TableSkeleton rows={6} columns={5} />
-            ) : questions.length === 0 ? (
+            ) : displayedQuestions.length === 0 ? (
               <div className="py-12 text-center text-gray-400">
-                <p>{tx("لا توجد أسئلة مضافة بعد", "No questions added yet")}</p>
+                <p>
+                  {selectedCategoryId
+                    ? tx("لا توجد أسئلة في هذا القسم بعد", "No questions in this category yet")
+                    : tx("لا توجد أسئلة مضافة بعد", "No questions added yet")}
+                </p>
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -273,10 +318,10 @@ export default function QuestionBank() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {questions.map((q) => {
+                    {displayedQuestions.map((q) => {
                       const cat = categories.find((c) => c.id === q.categoryId) || q.category;
                       const correctIndex = Number(q.correctIndex ?? q.correctAnswer);
-                      const correctOpt = q.options?.[correctIndex] ?? q.correctAnswer ?? "—";
+                      const correctOpt = optionText(q.options?.[correctIndex]) || q.correctAnswer || "—";
                       const active = isQuestionActive(q);
                       return (
                         <tr key={q.id} className={`hover:bg-gray-50 ${active ? "" : "opacity-60"}`}>
@@ -320,13 +365,40 @@ export default function QuestionBank() {
               {editingCat ? tx("تعديل القسم", "Edit Category") : tx("إضافة قسم جديد", "Add Category")}
             </h2>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{tx("اسم القسم", "Category Name")}</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Slug {editingCat && <span className="text-xs font-normal text-gray-400">({tx("لا يمكن تغييره بعد إنشاء القسم", "Cannot be changed after creation")})</span>}
+              </label>
               <input
                 type="text"
-                value={catName}
-                onChange={(e) => setCatName(e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm"
+                value={catSlug}
+                onChange={(e) => setCatSlug(e.target.value.trim().toLowerCase().replace(/\s+/g, "-"))}
+                placeholder="hy81-29or-2"
+                readOnly={Boolean(editingCat)}
+                className={`w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm ${editingCat ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""}`}
+                dir="ltr"
               />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tx("اسم القسم بالعربية", "Category Name (Arabic)")}</label>
+                <input
+                  type="text"
+                  value={catNameAr}
+                  onChange={(e) => setCatNameAr(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm"
+                  dir="rtl"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tx("اسم القسم بالإنجليزية", "Category Name (English)")}</label>
+                <input
+                  type="text"
+                  value={catNameEn}
+                  onChange={(e) => setCatNameEn(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm"
+                  dir="ltr"
+                />
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{tx("الترتيب", "Order")}</label>
@@ -344,8 +416,14 @@ export default function QuestionBank() {
                 {tx("إلغاء", "Cancel")}
               </button>
               <button
-                disabled={!catName.trim() || saveCatMutation.isPending}
-                onClick={() => saveCatMutation.mutate({ id: editingCat?.id, name: catName.trim(), order: Number(catOrder) || 1 })}
+                disabled={!catSlug.trim() || !catNameAr.trim() || !catNameEn.trim() || saveCatMutation.isPending}
+                onClick={() => saveCatMutation.mutate({
+                  id: editingCat?.id,
+                  slug: catSlug.trim(),
+                  name_ar: catNameAr.trim(),
+                  name_en: catNameEn.trim(),
+                  order: Number(catOrder) || 1,
+                })}
                 className="px-5 py-2 text-sm btn-primary text-white rounded-xl disabled:opacity-50"
               >
                 {tx("حفظ", "Save")}

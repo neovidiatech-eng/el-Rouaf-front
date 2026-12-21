@@ -39,8 +39,11 @@ export default function Ledger() {
   const isAr = language === "ar";
   const tx = (ar: string, en: string) => (isAr ? ar : en);
   const queryClient = useQueryClient();
+  const role = (localStorage.getItem("role") || sessionStorage.getItem("role") || "").toLowerCase();
+  const canAdjustLedger = ["super_admin", "superadmin", "super-admin"].includes(role);
 
   const [showAdjustModal, setShowAdjustModal] = useState(false);
+  const [adjustmentTarget, setAdjustmentTarget] = useState<"wallet" | "account">("wallet");
   const [walletId, setWalletId] = useState("");
   const [account, setAccount] = useState("");
   const [amount, setAmount] = useState("");
@@ -50,6 +53,25 @@ export default function Ledger() {
   const [referenceId, setReferenceId] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+
+  const updateAdjustmentIntent = (setter: (value: string) => void, value: string) => {
+    setter(value);
+    setIdempotencyKey(crypto.randomUUID());
+  };
+
+  const openAdjustment = (target: "wallet" | "account", targetWalletId = "") => {
+    setAdjustmentTarget(target);
+    setWalletId(targetWalletId);
+    setAccount("");
+    setAmount("");
+    setCurrency("EGP");
+    setNote("");
+    setReferenceType("");
+    setReferenceId("");
+    setConfirmed(false);
+    setIdempotencyKey(crypto.randomUUID());
+    setShowAdjustModal(true);
+  };
 
   const [activeTab, setActiveTab] = useState<"wallets" | "credits">("wallets");
 
@@ -63,8 +85,8 @@ export default function Ledger() {
 
   const adjustMutation = useMutation({
     mutationFn: async (payload: {
-      walletId: string;
-      account: string;
+      walletId?: string;
+      account?: string;
       amount: number;
       currency: string;
       note: string;
@@ -116,16 +138,15 @@ export default function Ledger() {
             <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
             {tx("تحديث", "Refresh")}
           </button>
-          <button
-            onClick={() => {
-              setIdempotencyKey(crypto.randomUUID());
-              setShowAdjustModal(true);
-            }}
-            className="flex items-center gap-2 px-5 py-2.5 btn-primary text-white rounded-xl font-medium text-sm"
-          >
-            <PlusCircle className="w-4 h-4" />
-            {tx("تعديل يدوي في الدفتر", "Manual Adjustment")}
-          </button>
+          {canAdjustLedger && (
+            <button
+              onClick={() => openAdjustment("account")}
+              className="flex items-center gap-2 px-5 py-2.5 btn-primary text-white rounded-xl font-medium text-sm"
+            >
+              <PlusCircle className="w-4 h-4" />
+              {tx("تعديل يدوي في الدفتر", "Manual Adjustment")}
+            </button>
+          )}
         </div>
       </div>
 
@@ -195,6 +216,7 @@ export default function Ledger() {
                     <th className="px-4 py-3 text-start">{tx("رصيد الدفتر", "Ledger Balance")}</th>
                     <th className="px-4 py-3 text-start">{tx("الفرق", "Difference")}</th>
                     <th className="px-4 py-3 text-start">{tx("القيود", "Entries")}</th>
+                    {canAdjustLedger && <th className="px-4 py-3 text-start">{tx("إجراء", "Action")}</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -218,6 +240,19 @@ export default function Ledger() {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-gray-600">{entry.entryCount}</td>
+                        {canAdjustLedger && (
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={() => openAdjustment("wallet", entry.walletId)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/15 transition-colors"
+                              title={tx("تعديل رصيد هذه المحفظة", "Adjust this wallet")}
+                            >
+                              <PlusCircle className="w-3.5 h-3.5" />
+                              {tx("تعديل", "Adjust")}
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -273,21 +308,47 @@ export default function Ledger() {
         <div className="fixed inset-0 !mt-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowAdjustModal(false)}>
           <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-lg font-bold text-gray-900">{tx("تعديل يدوي في دفتر الأستاذ", "Manual Ledger Adjustment")}</h2>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{tx("معرّف المحفظة", "Wallet ID")}</label>
-              <input value={walletId} onChange={(e) => setWalletId(e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" dir="ltr" />
+            <p className="text-xs text-gray-500">{tx("اختر جهة واحدة فقط لاستهدافها في القيد.", "Choose one side of the adjustment to target.")}</p>
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
+              {(["wallet", "account"] as const).map((target) => (
+                <button
+                  key={target}
+                  type="button"
+                  onClick={() => {
+                    if (adjustmentTarget !== target) setIdempotencyKey(crypto.randomUUID());
+                    setAdjustmentTarget(target);
+                  }}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    adjustmentTarget === target ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-800"
+                  }`}
+                >
+                  {target === "wallet" ? tx("محفظة", "Wallet") : tx("حساب دفتر", "Ledger Account")}
+                </button>
+              ))}
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{tx("الحساب", "Account")}</label>
-              <input value={account} onChange={(e) => setAccount(e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" dir="ltr" />
-            </div>
+            {adjustmentTarget === "wallet" ? (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tx("معرّف المحفظة", "Wallet ID")}</label>
+                <input value={walletId} onChange={(e) => updateAdjustmentIntent(setWalletId, e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" dir="ltr" />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{tx("حساب دفتر الأستاذ", "Ledger Account")}</label>
+                <select value={account} onChange={(e) => updateAdjustmentIntent(setAccount, e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" dir="ltr">
+                  <option value="">{tx("اختر الحساب...", "Select an account...")}</option>
+                  <option value="platform">platform</option>
+                  <option value="payouts_pending">payouts_pending</option>
+                </select>
+                <p className="text-xs text-gray-400 mt-1">{tx("لا يمكن اختيار external كجهة مستهدفة.", "external cannot be selected as the target account.")}</p>
+              </div>
+            )}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{tx("المبلغ (موجب أو سالب)", "Amount (positive or negative)")}</label>
               <input
                 type="number"
                 step="0.01"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => updateAdjustmentIntent(setAmount, e.target.value)}
                 placeholder="100"
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm"
                 dir="ltr"
@@ -295,14 +356,14 @@ export default function Ledger() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{tx("العملة", "Currency")}</label>
-              <input value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" dir="ltr" />
+              <input value={currency} onChange={(e) => updateAdjustmentIntent(setCurrency, e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" dir="ltr" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">{tx("ملاحظة التعديل", "Adjustment Note")}</label>
               <textarea
                 rows={3}
                 value={note}
-                onChange={(e) => setNote(e.target.value)}
+                onChange={(e) => updateAdjustmentIntent(setNote, e.target.value)}
                 placeholder={tx("اكتب سبب التعديل اليدوي...", "Enter reason for manual adjustment...")}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm"
               />
@@ -310,11 +371,11 @@ export default function Ledger() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{tx("نوع المرجع", "Reference Type")}</label>
-                <input value={referenceType} onChange={(e) => setReferenceType(e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" />
+                <input value={referenceType} onChange={(e) => updateAdjustmentIntent(setReferenceType, e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{tx("معرّف المرجع", "Reference ID")}</label>
-                <input value={referenceId} onChange={(e) => setReferenceId(e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" dir="ltr" />
+                <input value={referenceId} onChange={(e) => updateAdjustmentIntent(setReferenceId, e.target.value)} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl text-sm" dir="ltr" />
               </div>
             </div>
             <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
@@ -331,11 +392,15 @@ export default function Ledger() {
                 {tx("إلغاء", "Cancel")}
               </button>
               <button
-                disabled={!walletId.trim() || !account.trim() || !amount || !currency.trim() || !note.trim() || !referenceType.trim() || !referenceId.trim() || !confirmed || adjustMutation.isPending}
+                disabled={
+                  (adjustmentTarget === "wallet" ? !walletId.trim() : !account) ||
+                  !amount || !Number.isFinite(Number(amount)) || !currency.trim() || !note.trim() ||
+                  !referenceType.trim() || !referenceId.trim() || !confirmed || adjustMutation.isPending
+                }
                 onClick={() =>
                   adjustMutation.mutate({
-                    walletId: walletId.trim(),
-                    account: account.trim(),
+                    walletId: adjustmentTarget === "wallet" ? walletId.trim() : undefined,
+                    account: adjustmentTarget === "account" ? account : undefined,
                     amount: Number(amount),
                     currency: currency.trim(),
                     note: note.trim(),

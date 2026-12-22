@@ -37,14 +37,14 @@ export const getTransactions = async (
 
 export const getTransactionStats = async (
     currencyId: string,
-    month_start: string,
-    month_end: string,
+    month_start?: string,
+    month_end?: string,
 ): Promise<TransactionStats> => {
     const response = await api.get<TransactionStatsResponse>("/transactions/stats", {
         params: {
             currencyId,
-            month_start,
-            month_end,
+            ...(month_start ? { month_start } : {}),
+            ...(month_end ? { month_end } : {}),
         },
     });
     return response.data.data;

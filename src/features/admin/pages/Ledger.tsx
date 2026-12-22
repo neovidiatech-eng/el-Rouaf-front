@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Scale, PlusCircle, RefreshCw } from "lucide-react";
-import { message } from "antd";
+import { useQuery } from "@tanstack/react-query";
+import { Scale, RefreshCw } from "lucide-react";
 import api from "../../../lib/axios";
 import { useLanguage } from "../../../contexts/LanguageContext";
 import { TableSkeleton } from "../../../components/ui/CustomSkeleton";
@@ -38,40 +37,40 @@ export default function Ledger() {
   const { language } = useLanguage();
   const isAr = language === "ar";
   const tx = (ar: string, en: string) => (isAr ? ar : en);
-  const queryClient = useQueryClient();
-  const role = (localStorage.getItem("role") || sessionStorage.getItem("role") || "").toLowerCase();
-  const canAdjustLedger = ["super_admin", "superadmin", "super-admin"].includes(role);
+  // const queryClient = useQueryClient();
+  // const role = (localStorage.getItem("role") || sessionStorage.getItem("role") || "").toLowerCase();
+  // const canAdjustLedger = ["super_admin", "superadmin", "super-admin"].includes(role);
 
-  const [showAdjustModal, setShowAdjustModal] = useState(false);
-  const [adjustmentTarget, setAdjustmentTarget] = useState<"wallet" | "account">("wallet");
-  const [walletId, setWalletId] = useState("");
-  const [account, setAccount] = useState("");
-  const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("EGP");
-  const [note, setNote] = useState("");
-  const [referenceType, setReferenceType] = useState("");
-  const [referenceId, setReferenceId] = useState("");
-  const [idempotencyKey, setIdempotencyKey] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
+  // const [showAdjustModal, setShowAdjustModal] = useState(false);
+  // const [adjustmentTarget, setAdjustmentTarget] = useState<"wallet" | "account">("wallet");
+  // const [walletId, setWalletId] = useState("");
+  // const [account, setAccount] = useState("");
+  // const [amount, setAmount] = useState("");
+  // const [currency, setCurrency] = useState("EGP");
+  // const [note, setNote] = useState("");
+  // const [referenceType, setReferenceType] = useState("");
+  // const [referenceId, setReferenceId] = useState("");
+  // const [idempotencyKey, setIdempotencyKey] = useState("");
+  // const [confirmed, setConfirmed] = useState(false);
 
-  const updateAdjustmentIntent = (setter: (value: string) => void, value: string) => {
-    setter(value);
-    setIdempotencyKey(crypto.randomUUID());
-  };
+  // const updateAdjustmentIntent = (setter: (value: string) => void, value: string) => {
+  //   setter(value);
+  //   setIdempotencyKey(crypto.randomUUID());
+  // };
 
-  const openAdjustment = (target: "wallet" | "account", targetWalletId = "") => {
-    setAdjustmentTarget(target);
-    setWalletId(targetWalletId);
-    setAccount("");
-    setAmount("");
-    setCurrency("EGP");
-    setNote("");
-    setReferenceType("");
-    setReferenceId("");
-    setConfirmed(false);
-    setIdempotencyKey(crypto.randomUUID());
-    setShowAdjustModal(true);
-  };
+  // const openAdjustment = (target: "wallet" | "account", targetWalletId = "") => {
+  //   setAdjustmentTarget(target);
+  //   setWalletId(targetWalletId);
+  //   setAccount("");
+  //   setAmount("");
+  //   setCurrency("EGP");
+  //   setNote("");
+  //   setReferenceType("");
+  //   setReferenceId("");
+  //   setConfirmed(false);
+  //   setIdempotencyKey(crypto.randomUUID());
+  //   setShowAdjustModal(true);
+  // };
 
   const [activeTab, setActiveTab] = useState<"wallets" | "credits">("wallets");
 
@@ -83,38 +82,38 @@ export default function Ledger() {
     },
   });
 
-  const adjustMutation = useMutation({
-    mutationFn: async (payload: {
-      walletId?: string;
-      account?: string;
-      amount: number;
-      currency: string;
-      note: string;
-      referenceType: string;
-      referenceId: string;
-      idempotencyKey: string;
-    }) => {
-      const res = await api.post("/ledger/adjustment", payload);
-      return res.data;
-    },
-    onSuccess: () => {
-      message.success(tx("تم تنفيذ التعديل اليدوي بنجاح", "Ledger adjustment applied successfully"));
-      queryClient.invalidateQueries({ queryKey: ["ledger-reconciliation"] });
-      setShowAdjustModal(false);
-      setWalletId("");
-      setAccount("");
-      setAmount("");
-      setCurrency("EGP");
-      setNote("");
-      setReferenceType("");
-      setReferenceId("");
-      setIdempotencyKey("");
-      setConfirmed(false);
-    },
-    onError: (err: any) => {
-      message.error(err?.response?.data?.message || tx("فشل تنفيذ التعديل", "Failed to apply adjustment"));
-    },
-  });
+  // const adjustMutation = useMutation({
+  //   mutationFn: async (payload: {
+  //     walletId?: string;
+  //     account?: string;
+  //     amount: number;
+  //     currency: string;
+  //     note: string;
+  //     referenceType: string;
+  //     referenceId: string;
+  //     idempotencyKey: string;
+  //   }) => {
+  //     const res = await api.post("/ledger/adjustment", payload);
+  //     return res.data;
+  //   },
+  //   onSuccess: () => {
+  //     message.success(tx("تم تنفيذ التعديل اليدوي بنجاح", "Ledger adjustment applied successfully"));
+  //     queryClient.invalidateQueries({ queryKey: ["ledger-reconciliation"] });
+  //     setShowAdjustModal(false);
+  //     setWalletId("");
+  //     setAccount("");
+  //     setAmount("");
+  //     setCurrency("EGP");
+  //     setNote("");
+  //     setReferenceType("");
+  //     setReferenceId("");
+  //     setIdempotencyKey("");
+  //     setConfirmed(false);
+  //   },
+  //   onError: (err: any) => {
+  //     message.error(err?.response?.data?.message || tx("فشل تنفيذ التعديل", "Failed to apply adjustment"));
+  //   },
+  // });
 
   const walletItems: WalletReconciliationItem[] = data?.wallets?.items ?? [];
   const creditItems: SessionCreditReconciliationItem[] = data?.sessionCredits?.items ?? [];
@@ -138,7 +137,8 @@ export default function Ledger() {
             <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
             {tx("تحديث", "Refresh")}
           </button>
-          {canAdjustLedger && (
+          {/*
+           {canAdjustLedger && (
             <button
               onClick={() => openAdjustment("account")}
               className="flex items-center gap-2 px-5 py-2.5 btn-primary text-white rounded-xl font-medium text-sm"
@@ -147,6 +147,8 @@ export default function Ledger() {
               {tx("تعديل يدوي في الدفتر", "Manual Adjustment")}
             </button>
           )}
+          */}
+         
         </div>
       </div>
 
@@ -216,7 +218,7 @@ export default function Ledger() {
                     <th className="px-4 py-3 text-start">{tx("رصيد الدفتر", "Ledger Balance")}</th>
                     <th className="px-4 py-3 text-start">{tx("الفرق", "Difference")}</th>
                     <th className="px-4 py-3 text-start">{tx("القيود", "Entries")}</th>
-                    {canAdjustLedger && <th className="px-4 py-3 text-start">{tx("إجراء", "Action")}</th>}
+                    {/* {canAdjustLedger && <th className="px-4 py-3 text-start">{tx("إجراء", "Action")}</th>} */}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -240,7 +242,7 @@ export default function Ledger() {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-gray-600">{entry.entryCount}</td>
-                        {canAdjustLedger && (
+                        {/* {canAdjustLedger && (
                           <td className="px-4 py-3">
                             <button
                               type="button"
@@ -252,7 +254,7 @@ export default function Ledger() {
                               {tx("تعديل", "Adjust")}
                             </button>
                           </td>
-                        )}
+                        )} */}
                       </tr>
                     );
                   })}
@@ -304,7 +306,7 @@ export default function Ledger() {
         )}
       </div>
 
-      {showAdjustModal && (
+      {/* {showAdjustModal && (
         <div className="fixed inset-0 !mt-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowAdjustModal(false)}>
           <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-lg font-bold text-gray-900">{tx("تعديل يدوي في دفتر الأستاذ", "Manual Ledger Adjustment")}</h2>
@@ -416,7 +418,7 @@ export default function Ledger() {
             </div>
           </div>
         </div>
-      )}
+      )} */}
     </div>
   );
 }
